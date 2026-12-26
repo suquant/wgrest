@@ -1,0 +1,73 @@
+[package]
+name = "wgrest-fuzz"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1"
+wgrest-core = { path = "../crates/core" }
+wgrest-host = { path = "../crates/host" }
+
+[workspace]
+
+[[bin]]
+name = "conf"
+path = "fuzz_targets/conf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "uci"
+path = "fuzz_targets/uci.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bundle"
+path = "fuzz_targets/bundle.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "netlink"
+path = "fuzz_targets/netlink.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "provider"
+path = "fuzz_targets/provider.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ctl"
+path = "fuzz_targets/ctl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "line"
+path = "fuzz_targets/line.rs"
+test = false
+doc = false
+bench = false

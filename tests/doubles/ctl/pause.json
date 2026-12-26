@@ -1,0 +1,1 @@
+{"ok":true,"data":{"carrier":{"state":"ok"},"details":{"by":"pause","cp_unreachable":false},"location":{"chosen":"smart","city":"London"},"plan":{"tier":"free"},"remote":{"allowed":true},"road":"cdn","servers":1,"state":"stopped_local","tunnel":{"dns":["100.64.0.53"],"mtu":1416,"resolver":"100.64.0.53"},"v":1,"version":"0.30.0"}}

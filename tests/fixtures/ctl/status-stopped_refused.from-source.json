@@ -1,0 +1,1 @@
+{"ok":true,"data":{"reason":"cp.quota_exceeded","details":{"retry_at":2000,"reset_at":4000,"window":"day","cp_unreachable":false},"location":{"chosen":"aa-alp","city":"Alphaville"},"plan":{"tier":"free"},"remote":{"allowed":true},"state":"stopped_refused","tunnel":{"dns":["100.64.0.53"],"mtu":1416,"resolver":"100.64.0.53"},"v":1,"version":"0.30.0"}}

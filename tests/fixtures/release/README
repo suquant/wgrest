@@ -1,0 +1,2 @@
+`release.json` is the shape of the engine's signed list: sizes and hashes are made up, and it is
+signed by no key. The tests sign their own lists with a key made for them.

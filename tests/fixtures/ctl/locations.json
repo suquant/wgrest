@@ -1,0 +1,1 @@
+{"ok":true,"data":{"locations":[{"city":"Alphaville","country":"Exampleland","id":"aa-alp","live":true,"locked":false,"min_tier":"free"},{"city":"Betatown","country":"Exampleland","id":"aa-bet","live":true,"locked":true,"min_tier":"premium"},{"city":"Gone","country":"Exampleland","id":"aa-gon","live":false,"locked":false,"min_tier":"free"}],"tier":"free"}}

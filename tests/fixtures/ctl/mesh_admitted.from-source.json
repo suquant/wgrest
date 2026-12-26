@@ -1,0 +1,1 @@
+{"ok":true,"data":{"on":true,"state":"admitted","sync":true,"settings_mode":"location","exit":{"on":true,"engine":"kernel","table":"on"},"members":[{"is_self":true,"name":"attic-server","exit_on":true,"using_now":2},{"is_self":false,"name":"example phone","exit_on":false,"using_now":0}]}}

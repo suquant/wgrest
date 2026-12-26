@@ -1,0 +1,143 @@
+{
+ "state": {
+  "revision": "9c1f03aa52d07be4",
+  "server": {
+   "etag": "0000000000000002",
+   "address": "vpn.example.net",
+   "listen": "[::]:443",
+   "reachable": "anywhere",
+   "certificate": "own",
+   "served": null,
+   "dns": {
+    "address": "9.9.9.9"
+   },
+   "ipv6": true,
+   "new_device_exit": "direct",
+   "hide_forestvpn": false,
+   "security_notice": false,
+   "version": "3.0.0",
+   "installed": 1798102800,
+   "newer_version": null,
+   "host": {
+    "name": null,
+    "logo": null,
+    "support": null,
+    "firewall_help": null,
+    "code": null,
+    "exits_and_engines_off": false,
+    "security_notice": null
+   },
+   "other_firewalls": "ask",
+   "leaves_from": "203.0.113.2",
+   "lan_address": "192.168.1.2",
+   "container": false,
+   "openwrt": false
+  },
+  "admins": [
+   {
+    "name": "rosa",
+    "two_step": false,
+    "invited": false
+   }
+  ],
+  "tokens": [
+   {
+    "name": "test",
+    "kind": "all",
+    "made": 1798102800
+   }
+  ],
+  "networks": [
+   {
+    "name": "wg0",
+    "etag": "0000000000000003",
+    "title": "Home",
+    "public_key": "Zbz9BRbxGOb8xvpXqQJIJIwgXKuYNlKELSsHyHG3LF8=",
+    "port": 51820,
+    "address4": "10.86.12.1/24",
+    "address6": "fd4c:91e2:77a0::1/64",
+    "mtu": 1416,
+    "lan": "nat",
+    "engine": "wireguard",
+    "stopped": false
+   }
+  ],
+  "devices": [
+   {
+    "id": "k7m2q9x4",
+    "etag": "0000000000000001",
+    "network": "wg0",
+    "name": "Rosa phone",
+    "person": "Rosa",
+    "note": null,
+    "access": "everything",
+    "dns": "auto",
+    "exit": "direct",
+    "ends": null,
+    "status": "active",
+    "public_key": "Of+n1sGPzFsz0ErSvZHsdKQlm2AVEKfODRMHAdYZs0w=",
+    "address4": "10.86.12.2",
+    "address6": "fd4c:91e2:77a0::2",
+    "site_lan": []
+   },
+   {
+    "id": "p3x8c1va",
+    "etag": "0000000000000001",
+    "network": "wg0",
+    "name": "Blue laptop",
+    "person": null,
+    "note": null,
+    "access": "everything",
+    "dns": "auto",
+    "exit": "direct",
+    "ends": null,
+    "status": "active",
+    "public_key": "vq2kA1vI6LZpEo0wVQmKdM0oLoQGfIcBpUx0lNcYV3E=",
+    "address4": "10.86.12.3",
+    "address6": "fd4c:91e2:77a0::3",
+    "site_lan": []
+   }
+  ],
+  "exits": [],
+  "apps": {
+   "possible": true,
+   "on": false,
+   "host_name": "attic-server"
+  }
+ },
+ "live": {
+  "revision": "9c1f03aa52d07be4",
+  "at": 1798102800,
+  "faults": [],
+  "devices": {
+   "k7m2q9x4": {
+    "state": "online",
+    "handshake": 1798102798,
+    "from": "203.0.113.9",
+    "down": 1200,
+    "up": 80000,
+    "day": 1840000000
+   },
+   "p3x8c1va": {
+    "state": "never_connected",
+    "handshake": null,
+    "down": 0,
+    "up": 0,
+    "day": 0
+   }
+  },
+  "exits": {},
+  "apps": null,
+  "arrived": {
+   "wg0": 1798102799
+  },
+  "confirm": null,
+  "changed": [],
+  "old_address": [],
+  "check": null,
+  "job": null,
+  "pair": null,
+  "upgrade": null,
+  "forestvpn": null
+ }
+}

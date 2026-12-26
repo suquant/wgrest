@@ -1,0 +1,2637 @@
+[
+ {
+  "name": "login",
+  "machine": [],
+  "steps": [
+   {
+    "say": "hello needs no login",
+    "do": "hello",
+    "reply": {
+     "hello": {
+      "version": "3.0.0"
+     }
+    }
+   },
+   {
+    "say": "no login, no state",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    }
+   },
+   {
+    "say": "a wrong token is no token",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    },
+    "auth": {
+     "token": "wgr_wrong"
+    }
+   },
+   {
+    "say": "an unknown session is none",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    },
+    "auth": {
+     "session": "wrong"
+    }
+   },
+   {
+    "say": "no login, no device",
+    "do": {
+     "change": {
+      "change": {
+       "add_device": {
+        "name": "nobody",
+        "public_key": "J5lQOTrINoHqX87PtidpqUnh4mu934C3cTQHbpeT8ww="
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    }
+   },
+   {
+    "say": "metrics need their own token",
+    "do": "metrics",
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   },
+   {
+    "say": "a token makes no admin",
+    "do": {
+     "change": {
+      "change": {
+       "add_admin": {
+        "name": "eve"
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   },
+   {
+    "say": "a token makes no token",
+    "do": {
+     "change": {
+      "change": {
+       "add_token": {
+        "name": "eve",
+        "kind": "all"
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   }
+  ]
+ },
+ {
+  "name": "devices",
+  "machine": [],
+  "steps": [
+   {
+    "say": "a device is added",
+    "do": {
+     "change": {
+      "change": {
+       "add_device": {
+        "name": "contract phone",
+        "public_key": "J5lQOTrINoHqX87PtidpqUnh4mu934C3cTQHbpeT8ww="
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null,
+      "faults": [],
+      "device": {
+       "device": {
+        "name": "contract phone",
+        "network": "wg0",
+        "status": "active",
+        "public_key": "J5lQOTrINoHqX87PtidpqUnh4mu934C3cTQHbpeT8ww="
+       },
+       "link": null,
+       "new_code_needed": false
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   },
+   {
+    "say": "a name is taken once, without case",
+    "do": {
+     "change": {
+      "change": {
+       "add_device": {
+        "name": "Contract Phone",
+        "public_key": "ERqKQ6kqnv72ZXswKQubsucA/pp+bUguNPG4ERBDI0g="
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "name_taken",
+      "field": "name"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   },
+   {
+    "say": "a key is used once",
+    "do": {
+     "change": {
+      "change": {
+       "add_device": {
+        "name": "other",
+        "public_key": "J5lQOTrINoHqX87PtidpqUnh4mu934C3cTQHbpeT8ww="
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "key_invalid"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   },
+   {
+    "say": "a setup link instead of a key",
+    "do": {
+     "change": {
+      "change": {
+       "add_device": {
+        "name": "waiting",
+        "link": true
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "nothing waits to be confirmed",
+    "do": {
+     "confirm": {
+      "id": 1
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "confirm_gone"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    }
+   },
+   {
+    "say": "the settings",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "doc": {
+      "state": {
+       "apps": {
+        "on": false
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "what moves",
+    "do": {
+     "read": "live"
+    },
+    "reply": {
+     "doc": {
+      "live": {
+       "apps": null
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "apps without an engine",
+  "machine": [
+   "apps_possible"
+  ],
+  "steps": [
+   {
+    "say": "the engine comes first",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "engine_missing"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "apps without an account",
+  "machine": [
+   "apps_possible",
+   "engine"
+  ],
+  "steps": [
+   {
+    "say": "then the account",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "link_needed"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "apps on a machine that cannot",
+  "machine": [
+   "engine",
+   "linked"
+  ],
+  "steps": [
+   {
+    "say": "the machine has to be able to",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "engine_unavailable"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "apps the host turned off",
+  "machine": [
+   "apps_possible",
+   "engine",
+   "linked",
+   "host_off"
+  ],
+  "steps": [
+   {
+    "say": "the host decides",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "turned_off_by_host"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "apps on OpenWrt with the package",
+  "machine": [
+   "apps_possible",
+   "engine",
+   "linked",
+   "openwrt"
+  ],
+  "steps": [
+   {
+    "say": "the router's package decides",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "package_owns_routing"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "apps on a Free account",
+  "machine": [
+   "apps_possible",
+   "engine",
+   "linked",
+   "free"
+  ],
+  "steps": [
+   {
+    "say": "the places open to the plan",
+    "do": {
+     "read": "locations"
+    },
+    "reply": {
+     "doc": {
+      "locations": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "it may cost a connection",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "free_connection_cost"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "nothing was saved",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "doc": {
+      "state": {
+       "apps": {
+        "on": false
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "said, so done",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": true
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null,
+      "faults": []
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "it is on",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "doc": {
+      "state": {
+       "apps": {
+        "on": true
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "again changes nothing",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": true,
+        "spend_connection": true
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null,
+      "faults": []
+     },
+     "same_revision": true
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "unlink turns it off",
+    "do": {
+     "forestvpn": "unlink"
+    },
+    "reply": {
+     "written": {
+      "apps": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "it is off",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "doc": {
+      "state": {
+       "apps": {
+        "on": false
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "linked again",
+    "do": {
+     "change": {
+      "change": {
+       "forestvpn_apps": {
+        "on": false,
+        "spend_connection": false
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null,
+      "faults": []
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "off leaves nothing",
+    "do": {
+     "read": "live"
+    },
+    "reply": {
+     "doc": {
+      "live": {
+       "apps": null
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "sessions",
+  "machine": [],
+  "steps": [
+   {
+    "say": "a wrong password",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "wrong password!"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "login_wrong"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "an admin logs in",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "contract-password"
+     }
+    },
+    "reply": {
+     "session": {
+      "session": "$any"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "its page cookie is good",
+    "do": {
+     "page": {
+      "cookie": "$cookie"
+     }
+    },
+    "reply": {
+     "page": true
+    },
+    "later": true
+   },
+   {
+    "say": "another is not",
+    "do": {
+     "page": {
+      "cookie": "wrong"
+     }
+    },
+    "reply": {
+     "page": false
+    }
+   },
+   {
+    "say": "a token has no password",
+    "do": {
+     "set_password": {
+      "current": "contract-password",
+      "new": "another password"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "the present password first",
+    "do": {
+     "set_password": {
+      "current": "wrong password!",
+      "new": "another password"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "login_wrong"
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "twelve characters",
+    "do": {
+     "set_password": {
+      "current": "contract-password",
+      "new": "short"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_short"
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "a new password",
+    "do": {
+     "set_password": {
+      "current": "contract-password",
+      "new": "another password"
+     }
+    },
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "a token switches no codes on",
+    "do": {
+     "set_two_step": {
+      "secret": "JBSWY3DPEHPK3PXP",
+      "code": "$code"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "two-step codes on",
+    "do": {
+     "set_two_step": {
+      "secret": "JBSWY3DPEHPK3PXP",
+      "code": "$code"
+     }
+    },
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "a token switches none off",
+    "do": {
+     "drop_two_step": {
+      "code": "$code"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "and off",
+    "do": {
+     "drop_two_step": {
+      "code": "$code"
+     }
+    },
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "log out",
+    "do": "logout",
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "the session is dead",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    },
+    "auth": {
+     "session": "$session"
+    }
+   }
+  ]
+ },
+ {
+  "name": "a password that the host preset",
+  "machine": [
+   "preset"
+  ],
+  "steps": [
+   {
+    "say": "it opens no session",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "contract-password"
+     }
+    },
+    "reply": {
+     "choose": "$any"
+    },
+    "later": true
+   },
+   {
+    "say": "and works once",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "contract-password"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "login_wrong"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "what its code is for",
+    "do": {
+     "link_open": {
+      "code": "$link"
+     }
+    },
+    "reply": {
+     "link": {
+      "kind": "welcome"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a password of her own",
+    "do": {
+     "welcome": {
+      "code": "$link",
+      "name": "rosa",
+      "password": "a long password"
+     }
+    },
+    "reply": {
+     "session": {
+      "session": "$any"
+     }
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "links",
+  "machine": [],
+  "steps": [
+   {
+    "say": "an admin logs in",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "contract-password"
+     }
+    },
+    "reply": {
+     "session": {
+      "session": "$any"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a device that gets a link",
+    "do": {
+     "change": {
+      "change": {
+       "add_device": {
+        "name": "guest",
+        "link": true
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "device": {
+       "link": "$any"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "what the link is for",
+    "do": {
+     "link_open": {
+      "code": "$link"
+     }
+    },
+    "reply": {
+     "link": {
+      "kind": "device",
+      "name": "guest"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a dead link",
+    "do": {
+     "link_open": {
+      "code": "gone"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "link_gone"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a dead link takes no key",
+    "do": {
+     "link_use": {
+      "code": "gone",
+      "public_key": "ERqKQ6kqnv72ZXswKQubsucA/pp+bUguNPG4ERBDI0g="
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "link_gone"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "the key ends the link",
+    "do": {
+     "link_use": {
+      "code": "$link",
+      "public_key": "ERqKQ6kqnv72ZXswKQubsucA/pp+bUguNPG4ERBDI0g="
+     }
+    },
+    "reply": {
+     "link_used": {
+      "file": {
+       "file": "$any"
+      }
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "once",
+    "do": {
+     "link_open": {
+      "code": "$link"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "link_gone"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "not yet connected",
+    "do": {
+     "link_watch": {
+      "watch": "$watch"
+     }
+    },
+    "reply": {
+     "link_state": "waiting"
+    },
+    "later": true
+   },
+   {
+    "say": "an unknown watch",
+    "do": {
+     "link_watch": {
+      "watch": "gone"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "link_gone"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a dead welcome link",
+    "do": {
+     "welcome": {
+      "code": "gone",
+      "name": "eve",
+      "password": "a long password"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "link_gone"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a second admin",
+    "do": {
+     "change": {
+      "change": {
+       "add_admin": {
+        "name": "eve"
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "admin": {
+       "name": "eve",
+       "link": "$any"
+      }
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "the first login",
+    "do": {
+     "welcome": {
+      "code": "$link",
+      "name": "eve",
+      "password": "a long password"
+     }
+    },
+    "reply": {
+     "session": {
+      "session": "$any"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "the shell alone makes a setup link",
+    "do": {
+     "admin_link": "eve"
+    },
+    "reply": {
+     "error": {
+      "code": "bad_request"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "documents",
+  "machine": [],
+  "steps": [
+   {
+    "say": "state",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "doc": {
+      "state": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "live",
+    "do": {
+     "read": "live"
+    },
+    "reply": {
+     "doc": {
+      "live": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "network_file",
+    "do": {
+     "read": {
+      "network_file": "wg0"
+     }
+    },
+    "reply": {
+     "doc": {
+      "network_file": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "files",
+    "do": {
+     "read": "files"
+    },
+    "reply": {
+     "doc": {
+      "files": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "file",
+    "do": {
+     "read": {
+      "file": "wg1"
+     }
+    },
+    "reply": {
+     "doc": {
+      "file": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "log",
+    "do": {
+     "read": "log"
+    },
+    "reply": {
+     "doc": {
+      "log": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "engine",
+    "do": {
+     "read": "engine"
+    },
+    "reply": {
+     "doc": {
+      "engine": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "traffic",
+    "do": {
+     "read": {
+      "traffic": "k7m2q9x4"
+     }
+    },
+    "reply": {
+     "doc": {
+      "traffic": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "no places without the engine",
+    "do": {
+     "read": "locations"
+    },
+    "reply": {
+     "error": {
+      "code": "engine_missing"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "report",
+    "do": {
+     "read": "report"
+    },
+    "reply": {
+     "doc": {
+      "report": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "device_file",
+    "do": {
+     "read": {
+      "device_file": {
+       "device": "k7m2q9x4",
+       "client": "wireguard"
+      }
+     }
+    },
+    "reply": {
+     "doc": {
+      "device_file": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "no such file",
+    "do": {
+     "read": {
+      "file": "wg9"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "not_found"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a metrics token reads no state",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "error": {
+      "code": "login_needed"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-metrics-token-not-a-secret"
+    }
+   },
+   {
+    "say": "numbers for Prometheus",
+    "do": "metrics",
+    "reply": {
+     "metrics": "$any"
+    },
+    "auth": {
+     "token": "wgr_contract-metrics-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "web says what it learned",
+    "do": {
+     "web_report": {}
+    },
+    "reply": {
+     "done": null
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "files",
+  "machine": [
+   "changed"
+  ],
+  "steps": [
+   {
+    "say": "the found file",
+    "do": {
+     "read": {
+      "file": "wg1"
+     }
+    },
+    "reply": {
+     "doc": {
+      "file": {
+       "ours": false
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "its commands were not the ones shown",
+    "do": {
+     "adopt": {
+      "file": "wg1",
+      "seen_commands": []
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "changed_meanwhile"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "adopted",
+    "do": {
+     "adopt": {
+      "file": "wg1",
+      "seen_commands": [
+       "PostUp = iptables -A FORWARD"
+      ]
+     }
+    },
+    "reply": {
+     "written": {
+      "network": {
+       "name": "wg1"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "apply what was not shown",
+    "do": {
+     "apply": {
+      "file": "wg0",
+      "seen": "0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "changed_meanwhile"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "the edited file",
+    "do": {
+     "read": {
+      "file": "wg0"
+     }
+    },
+    "reply": {
+     "doc": {
+      "file": {
+       "ours": true
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "applied",
+    "do": {
+     "apply": {
+      "file": "wg0",
+      "seen": "$seen"
+     }
+    },
+    "reply": {
+     "written": {
+      "network": {
+       "name": "wg0"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "an edit undone",
+  "machine": [
+   "changed"
+  ],
+  "steps": [
+   {
+    "say": "undo what was not shown",
+    "do": {
+     "undo": {
+      "file": "wg0",
+      "seen": "0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "changed_meanwhile"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "the edited file",
+    "do": {
+     "read": {
+      "file": "wg0"
+     }
+    },
+    "reply": {
+     "doc": {
+      "file": {
+       "ours": true
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "undone",
+    "do": {
+     "undo": {
+      "file": "wg0",
+      "seen": "$seen"
+     }
+    },
+    "reply": {
+     "written": {
+      "network": {
+       "name": "wg0"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "changes",
+  "machine": [],
+  "steps": [
+   {
+    "say": "an admin logs in",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "contract-password"
+     }
+    },
+    "reply": {
+     "session": {
+      "session": "$any"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "a new name",
+    "do": {
+     "change": {
+      "change": {
+       "edit_device": {
+        "id": "k7m2q9x4",
+        "etag": "*",
+        "edit": {
+         "name": "renamed"
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "device": {
+       "device": {
+        "name": "renamed"
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "an old tag",
+    "do": {
+     "change": {
+      "change": {
+       "edit_device": {
+        "id": "k7m2q9x4",
+        "etag": "ffffffffffffffff",
+        "edit": {
+         "name": "late"
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "changed_meanwhile"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "paused",
+    "do": {
+     "change": {
+      "change": {
+       "pause": {
+        "device": "k7m2q9x4"
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a person resumed",
+    "do": {
+     "change": {
+      "change": {
+       "resume": {
+        "person": "Rosa"
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a link in place of the key",
+    "do": {
+     "change": {
+      "change": {
+       "replace": {
+        "id": "k7m2q9x4",
+        "key": {
+         "link": true
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "device": {
+       "link": "$any"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "another link",
+    "do": {
+     "change": {
+      "change": {
+       "new_link": "k7m2q9x4"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "device": {
+       "link": "$any"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "no link",
+    "do": {
+     "change": {
+      "change": {
+       "cancel_link": "k7m2q9x4"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "removed",
+    "do": {
+     "change": {
+      "change": {
+       "remove": {
+        "device": "p3x8c1va"
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "it is gone",
+    "do": {
+     "change": {
+      "change": {
+       "remove": {
+        "device": "p3x8c1va"
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "not_found"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a second network",
+    "do": {
+     "change": {
+      "change": {
+       "add_network": {}
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "network": {
+       "name": "$any"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "its title",
+    "do": {
+     "change": {
+      "change": {
+       "edit_network": {
+        "name": "$network",
+        "etag": "*",
+        "edit": {
+         "title": "Guests"
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null,
+      "network": {
+       "title": "Guests"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "stopped",
+    "do": {
+     "change": {
+      "change": {
+       "stop": "$network"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "started",
+    "do": {
+     "change": {
+      "change": {
+       "start": "$network"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "removed with its devices",
+    "do": {
+     "change": {
+      "change": {
+       "remove_network": "$network"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a provider's exit",
+    "do": {
+     "change": {
+      "change": {
+       "add_exit": {
+        "file": {
+         "name": "provider",
+         "file": "[Interface]\nPrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=\nAddress = 10.2.0.2/32\nDNS = 10.2.0.1\n\n[Peer]\nPublicKey = ERqKQ6kqnv72ZXswKQubsucA/pp+bUguNPG4ERBDI0g=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.7:51820\n",
+         "when_down": "block",
+         "devices": []
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "exit": {
+       "exit": {
+        "name": "provider"
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "changed",
+    "do": {
+     "change": {
+      "change": {
+       "edit_exit": {
+        "id": "$exit",
+        "etag": "*",
+        "edit": {
+         "when_down": "direct",
+         "spend_connection": false
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "exit": {
+       "exit": {
+        "when_down": "direct"
+       }
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "and removed",
+    "do": {
+     "change": {
+      "change": {
+       "remove_exit": "$exit"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a setting",
+    "do": {
+     "change": {
+      "change": {
+       "edit_settings": {
+        "etag": "*",
+        "edit": {
+         "ipv6": false
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "server": {
+       "ipv6": false
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a second admin",
+    "do": {
+     "change": {
+      "change": {
+       "add_admin": {
+        "name": "eve"
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "admin": {
+       "name": "eve"
+      }
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "removed again",
+    "do": {
+     "change": {
+      "change": {
+       "remove_admin": "eve"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "the last one stays",
+    "do": {
+     "change": {
+      "change": {
+       "remove_admin": "rosa"
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "last_admin"
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "a token",
+    "do": {
+     "change": {
+      "change": {
+       "add_token": {
+        "name": "grafana",
+        "kind": "metrics"
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "token": {
+       "token": "$any"
+      }
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "and none",
+    "do": {
+     "change": {
+      "change": {
+       "remove_token": "grafana"
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "a change that nobody keeps",
+  "machine": [
+   "confirm_seconds=1"
+  ],
+  "steps": [
+   {
+    "say": "watch",
+    "do": {
+     "watch": "live"
+    },
+    "reply": {
+     "doc": {
+      "live": {
+       "confirm": null
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a port is risky",
+    "do": {
+     "change": {
+      "change": {
+       "edit_network": {
+        "name": "wg0",
+        "etag": "*",
+        "edit": {
+         "port": 51999
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": {
+       "id": "$any"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "ip": "10.86.12.2"
+   },
+   {
+    "say": "the watch is told",
+    "push": true,
+    "reply": {
+     "doc": {
+      "live": {
+       "confirm": {}
+      }
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "not on the connection that made it",
+    "do": {
+     "confirm": {
+      "id": "$confirm"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "confirm_gone"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "one change waits at a time",
+    "do": {
+     "change": {
+      "change": {
+       "edit_network": {
+        "name": "wg0",
+        "etag": "*",
+        "edit": {
+         "port": 52000
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "change_pending"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "ip": "10.86.12.2"
+   },
+   {
+    "say": "the clock runs out",
+    "push": true,
+    "reply": {
+     "doc": {
+      "live": {
+       "confirm": null
+      }
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "too late",
+    "do": {
+     "confirm": {
+      "id": "$confirm"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "confirm_gone"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "connection": 2
+   },
+   {
+    "say": "the old port is back",
+    "do": {
+     "read": "state"
+    },
+    "reply": {
+     "doc": {
+      "state": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a port is risky again",
+    "do": {
+     "change": {
+      "change": {
+       "edit_network": {
+        "name": "wg0",
+        "etag": "*",
+        "edit": {
+         "port": 51999
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": {
+       "id": "$any"
+      }
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "ip": "10.86.12.2"
+   },
+   {
+    "say": "told again",
+    "push": true,
+    "reply": {
+     "doc": {
+      "live": {
+       "confirm": {}
+      }
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "kept on a newer connection",
+    "do": {
+     "confirm": {
+      "id": "$confirm"
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "connection": 2
+   },
+   {
+    "say": "told it is kept",
+    "push": true,
+    "reply": {
+     "doc": {
+      "live": {
+       "confirm": null
+      }
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "stop watching",
+    "do": {
+     "unwatch": {
+      "id": "$watching"
+     }
+    },
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "no push after it",
+    "do": {
+     "change": {
+      "change": {
+       "edit_network": {
+        "name": "wg0",
+        "etag": "*",
+        "edit": {
+         "port": 52001
+        }
+       }
+      }
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": {}
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "ip": "10.86.12.2"
+   },
+   {
+    "say": "the next line is the next answer",
+    "do": "hello",
+    "reply": {
+     "hello": {}
+    },
+    "later": true
+   }
+  ]
+ },
+ {
+  "name": "check, engine and backup",
+  "machine": [],
+  "steps": [
+   {
+    "say": "an admin logs in",
+    "do": {
+     "login": {
+      "name": "rosa",
+      "password": "contract-password"
+     }
+    },
+    "reply": {
+     "session": {
+      "session": "$any"
+     }
+    },
+    "later": true
+   },
+   {
+    "say": "the check",
+    "do": {
+     "check": {}
+    },
+    "reply": {
+     "check": {
+      "running": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "one repair",
+    "do": {
+     "fix": {
+      "step": "forwarding"
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a token installs nothing",
+    "do": "engine_install",
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "installed",
+    "do": "engine_install",
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "a code",
+    "do": {
+     "forestvpn": "pair"
+    },
+    "reply": {
+     "pairing": {
+      "code": "$any"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "given up",
+    "do": {
+     "forestvpn": "pair_end"
+    },
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "a number only over HTTPS",
+    "do": {
+     "forestvpn": {
+      "link": "0000"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "pairing_https"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "linked",
+    "do": {
+     "forestvpn": {
+      "link": "0000"
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": null
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "https": true
+   },
+   {
+    "say": "a token removes nothing",
+    "do": "engine_remove",
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true
+   },
+   {
+    "say": "removed",
+    "do": "engine_remove",
+    "reply": {
+     "done": null
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true
+   },
+   {
+    "say": "a token takes no backup",
+    "do": {
+     "backup": {
+      "passphrase": "a long passphrase"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "https": true
+   },
+   {
+    "say": "no open backup for web",
+    "do": {
+     "backup": {}
+    },
+    "reply": {
+     "error": {
+      "code": "bad_request"
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "https": true
+   },
+   {
+    "say": "a sealed backup",
+    "do": {
+     "backup": {
+      "passphrase": "a long passphrase"
+     }
+    },
+    "reply": {
+     "backup": "$any"
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true,
+    "https": true
+   },
+   {
+    "say": "a token restores nothing",
+    "do": {
+     "restore": {
+      "passphrase": "a long passphrase",
+      "file": "x"
+     }
+    },
+    "reply": {
+     "error": {
+      "code": "password_again"
+     }
+    },
+    "auth": {
+     "token": "wgr_contract-test-token-not-a-secret"
+    },
+    "later": true,
+    "https": true
+   },
+   {
+    "say": "restored",
+    "do": {
+     "restore": {
+      "passphrase": "a long passphrase",
+      "file": "$backup"
+     }
+    },
+    "reply": {
+     "written": {
+      "confirm": {
+       "id": "$any"
+      },
+      "restored": {
+       "left_out": []
+      }
+     }
+    },
+    "auth": {
+     "session": "$session"
+    },
+    "later": true,
+    "https": true
+   }
+  ]
+ }
+]

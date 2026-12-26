@@ -1,0 +1,32 @@
+[package]
+name = "wgrest-doubles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+wgrest-core.workspace = true
+wgrest-host.workspace = true
+
+[[bin]]
+name = "fake-keeper"
+path = "src/bin/fake-keeper/main.rs"
+
+[[bin]]
+name = "fake-ctl"
+path = "src/bin/fake-ctl.rs"
+
+[[bin]]
+name = "text-engine"
+path = "text-engine/main.rs"
+
+[[test]]
+name = "contract"
+path = "../contract/main.rs"
+
+[lints]
+workspace = true

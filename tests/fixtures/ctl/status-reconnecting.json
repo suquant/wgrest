@@ -1,0 +1,1 @@
+{"ok":true,"data":{"caption":"reaching","carrier":{"state":"ok"},"details":{"cp_unreachable":false},"location":{"chosen":"aa-alp"},"plan":{"tier":"free"},"remote":{"allowed":true},"state":"reconnecting","tunnel":{"dns":["100.64.0.53"],"mtu":1416,"resolver":"100.64.0.53"},"v":1,"version":"0.30.0"}}
