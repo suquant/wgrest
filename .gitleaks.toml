@@ -1,0 +1,18 @@
+[extend]
+useDefault = true
+
+# The keys here are SHA-256 of plain words, and the login is a made-up one of 12 characters.
+[[allowlists]]
+description = "made-up keys of the tests"
+paths = ['''^tests/fixtures/provider/[a-z]+\.conf$''', '''^tests/http/run\.sh$''', '''^crates/core/src/conf/tests/[a-z-]+\.conf$''', '''^ui/tests/previews/demo\.ts$''']
+
+# By value: two keys that spell a text, one that counts from 0 to 31, and the token of the tests.
+[[allowlists]]
+description = "made-up secrets that say so themselves"
+regexTarget = "secret"
+regexes = [
+  '''^SGVsbG8sIHRoaXMgaXMgYSB0ZXN0IGtleSAxMjM0NTY=$''',
+  '''^KCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QEFCQ0RFRkc=$''',
+  '''^AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=$''',
+  '''^wgr_contract-test-token-not-a-secret$''',
+]

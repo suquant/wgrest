@@ -1,0 +1,21 @@
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+# Permissive licences only; copyleft is refused by not being here.
+allow = ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "CDLA-Permissive-2.0"]
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+# One crypto library: ring.
+deny = [{ crate = "openssl" }, { crate = "openssl-sys" }, { crate = "aws-lc-rs" }, { crate = "aws-lc-sys" }]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

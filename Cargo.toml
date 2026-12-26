@@ -1,0 +1,64 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/host", "crates/web", "crates/wgrest", "xtask", "tests/doubles"]
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2021"
+rust-version = "1.100"
+license = "Apache-2.0"
+repository = "https://github.com/suquant/wgrest"
+publish = false
+
+# Every dependency of the project. A crate takes what it needs from here and nothing else.
+[workspace.dependencies]
+wgrest-core = { path = "crates/core" }
+wgrest-host = { path = "crates/host" }
+wgrest-web = { path = "crates/web", default-features = false }
+futures-core = "0.3"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ring = "0.17"
+x25519-dalek = { version = "3", default-features = false, features = ["static_secrets", "zeroize"] }
+zeroize = "1"
+qrcodegen = "1.8"
+tokio = { version = "1", default-features = false, features = ["rt", "net", "sync", "time"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "query", "tokio"] }
+hyper-util = { version = "0.1", default-features = false, features = ["http1", "server", "service", "tokio"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+instant-acme = { version = "0.8", default-features = false, features = ["ring"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "ring", "tls12", "webpki-roots"] }
+webpki-roots = "1"
+utoipa = "5"
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Small everywhere but here: built for size, the arithmetic of the curve is several times slower,
+# and each look at a network's key makes its public key.
+[profile.release.package.curve25519-dalek]
+opt-level = 3
+
+[workspace.lints.cargo]
+unused_dependencies = "allow"

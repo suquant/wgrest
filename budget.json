@@ -1,0 +1,13 @@
+{
+  "coverage_lines": 80,
+  "binary_bytes": { "x86_64": 4300000, "aarch64": 4000000, "mips": 4400000, "mipsel": 4400000 },
+  "router_package_bytes": 2000000,
+  "image_gzip_bytes": 15000000,
+  "idle_memory_bytes": 10000000,
+  "page": {
+    "first_load_gzip": 174080,
+    "first_load_requests": 15,
+    "embedded_gzip": 307200,
+    "lazy_gzip": 15360
+  }
+}

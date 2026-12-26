@@ -1,0 +1,14 @@
+/target/
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+/ui/node_modules/
+/ui/.next/
+/ui/out/
+/ui/demo-out/
+/dist/
+.DS_Store
+/ui/next-env.d.ts
+/ui/*.tsbuildinfo
+/ui/src/lib/api.d.ts
+*.key
