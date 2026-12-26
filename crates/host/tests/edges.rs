@@ -466,7 +466,7 @@ fn every_message_asks_for_its_login() {
         .is_some());
     assert_eq!(
         ask_from(&mut keeper, &token(), json!("hello"), OUTSIDE, 1)["hello"]["version"],
-        "3.0.0"
+        env!("CARGO_PKG_VERSION")
     );
 }
 

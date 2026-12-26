@@ -66,7 +66,8 @@ pub fn contract<K: FnMut(&str) -> String>(
     may_wait: bool,
     mut code: impl FnMut() -> String,
 ) {
-    let scenarios: Vec<Value> = serde_json::from_str(CASES).unwrap();
+    let scenarios: Vec<Value> =
+        serde_json::from_str(&CASES.replace("<this version>", env!("CARGO_PKG_VERSION"))).unwrap();
     for scenario in &scenarios {
         let machine: Vec<&str> = scenario["machine"]
             .as_array()
