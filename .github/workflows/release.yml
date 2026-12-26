@@ -1,0 +1,38 @@
+# Builds the files of a tag twice and compares them. It holds no key and publishes nothing: a
+# person compares these files with a build of their own, signs and publishes (docs/release.md).
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: The tag is the version of the tree
+        run: grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      # Two builds of every target do not fit beside what the image carries.
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/ghc
+      - name: Build
+        run: bash packaging/release/build.sh "$RUNNER_TEMP/dist"
+      - name: Build again from another folder
+        run: |
+          # The first build's working files are gigabytes; its release files are elsewhere.
+          rm -rf target ui/node_modules
+          git clone --quiet . "$RUNNER_TEMP/another/folder"
+          bash "$RUNNER_TEMP/another/folder/packaging/release/build.sh" "$RUNNER_TEMP/dist-again"
+      - name: Compare
+        run: diff -r "$RUNNER_TEMP/dist" "$RUNNER_TEMP/dist-again"
+      # actions/upload-artifact v7.0.1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: release
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error

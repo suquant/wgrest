@@ -1,0 +1,46 @@
+# The demo of the page at https://suquant.github.io/wgrest/: the page with a made-up server inside
+# the browser (`just demo`). The repository's Pages source has to be "GitHub Actions".
+name: demo
+on:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'suquant/wgrest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # actions/setup-node v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - run: cd ui && npm ci --no-audit --no-fund && node demo/build.mjs
+      # Nothing is published that the test in a browser has not passed.
+      - run: cd ui && npx playwright install --with-deps chromium && npx playwright test -c tests/demo/playwright.config.ts && rm -rf demo-out/.results
+      # actions/upload-pages-artifact v5.0.1
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: ui/demo-out
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      # actions/deploy-pages v5.0.1
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        id: pages

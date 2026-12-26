@@ -1,0 +1,30 @@
+name: Something is broken
+description: A step fails or the page says something wrong
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `wgrest --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution and processor, container, or OpenWrt version
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you did, what you saw, what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Check report
+      description: Output of `wgrest check --bundle`. It holds no keys, names or addresses.
+      render: text

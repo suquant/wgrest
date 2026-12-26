@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/suquant/wgrest/security/advisories/new
+    about: Report it in private.
+  - name: Troubleshooting
+    url: https://github.com/suquant/wgrest/blob/master/docs/troubleshooting.md
+    about: Find the broken step first.

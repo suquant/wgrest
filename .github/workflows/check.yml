@@ -1,0 +1,96 @@
+# `just check-all`, in parts that run beside each other, each on a machine of its own. A branch
+# rule asks for the job "check". `bash tests/docs/run.sh` fails when a recipe of `check-all` is
+# in no part.
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: "0"
+  # Without debug information a target folder is a third of the size.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  WGREST_NIGHTLY: nightly-2026-09-02
+jobs:
+  part:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: core
+            recipes: check check-docs check-web check-engine
+            apt: wireguard-tools nftables musl-tools
+            tools: cargo-deny cargo-llvm-cov cargo-fuzz
+          - part: page
+            recipes: check-ui check-demo check-login check-browser
+            apt: wireguard-tools nftables
+            tools: cargo-llvm-cov
+          - part: linux
+            recipes: check-linux
+            apt: wireguard-tools musl-tools
+          - part: network
+            recipes: check-network check-exits
+            apt: wireguard-tools nftables
+            tools: cargo-llvm-cov cargo-fuzz
+          - part: tunnels
+            recipes: check-tunnels check-skeleton
+            apt: wireguard-tools nftables
+            tools: cargo-llvm-cov cargo-fuzz
+          - part: state
+            recipes: check-keeper check-state
+            apt: wireguard-tools nftables
+            tools: cargo-llvm-cov cargo-fuzz
+          - part: release
+            recipes: check-release
+            apt: qemu-user
+          - part: openwrt
+            recipes: check-openwrt
+            apt: wireguard-tools qemu-system-x86 qemu-user musl-tools zstd
+    env:
+      RECIPES: ${{ matrix.recipes }}
+      APT: ${{ matrix.apt }}
+      TOOLS: ${{ matrix.tools }}
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # actions/setup-node v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      # Two builds of every target do not fit beside what the image carries.
+      - if: matrix.part == 'release'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/ghc
+      # The lists are words.
+      - run: |
+          # shellcheck disable=SC2086
+          sudo apt-get update -q && sudo apt-get install -y -q $APT
+      # The toolchain of rust-toolchain.toml.
+      - run: rustup toolchain install
+      - run: |
+          # shellcheck disable=SC2086
+          cargo install --locked just $TOOLS
+      - if: contains(matrix.tools, 'cargo-fuzz')
+        run: rustup toolchain install "$WGREST_NIGHTLY" --profile minimal
+      - if: matrix.part == 'page'
+        run: cd ui && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      # With root: namespaces, containers with systemd, /dev/kvm.
+      - run: |
+          # shellcheck disable=SC2086
+          sudo -E env "PATH=$PATH" just $RECIPES
+
+  check:
+    needs: part
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$PARTS" = success
+        env:
+          PARTS: ${{ needs.part.result }}
