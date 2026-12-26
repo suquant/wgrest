@@ -1,0 +1,38 @@
+{
+  "name": "wgrest-ui",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "types": "openapi-typescript ../api/openapi.json -o src/lib/api.d.ts",
+    "typecheck": "tsc",
+    "test": "node --experimental-strip-types --test --experimental-test-coverage '--test-coverage-include=src/lib/**' --test-coverage-lines=80 'tests/*.test.ts'",
+    "build": "next build --webpack && node src/after-build.mjs",
+    "check": "npm run types && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.2",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsqr": "^1.4.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9"
+  },
+  "browserslist": [
+    "chrome >= 133",
+    "edge >= 133",
+    "firefox >= 130",
+    "safari >= 17"
+  ]
+}

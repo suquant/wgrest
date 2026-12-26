@@ -1,0 +1,28 @@
+/* The demo's own line and notes, on the page's tokens. */
+.demo, .demo-more {
+  padding: var(--s1) var(--side);
+  background: var(--raised);
+  color: var(--dim); font-size: var(--fs-ui);
+}
+.demo { position: sticky; inset-block-start: 0; z-index: 4; border-block-end: 1px solid var(--rule); }
+.demo-more { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: var(--s5); border-block-end: 1px solid var(--rule); }
+.demo a { color: var(--accent); margin-inline-end: var(--s3); }
+.demo a, .demo-more .linkbtn { display: inline-block; padding-block: var(--s1); }
+.demo-more .linkbtn { margin-inline-end: var(--s3); }
+.demo-more [hidden] { display: none; }
+/* On a phone the line that stays is two lines at most. */
+@media (max-width: 599px) {
+  .demo { font-size: var(--fs-caption); }
+}
+/* What is scrolled to, or has the focus, does not end up under the line. */
+html { scroll-padding-block-start: 5rem; }
+.skip:focus { z-index: 5; }
+.demo-refused .err, .demo-refused .banner:has([role="alert"]) { display: none; }
+.demo-says {
+  max-inline-size: min(24rem, calc(100vw - 2 * var(--side)));
+  padding: var(--s5);
+  border: 1px solid var(--rule); border-radius: var(--r);
+  background: var(--raised); color: var(--fg); box-shadow: var(--float);
+}
+.demo-says::backdrop { background: var(--backdrop); }
+.demo-says form { display: flex; justify-content: flex-end; }
