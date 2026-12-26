@@ -64,6 +64,9 @@ one is lost or given away.
    ```
    Then give the three one name:
    `docker buildx imagetools create -t ghcr.io/suquant/wgrest:<version> -t ghcr.io/suquant/wgrest:3 ghcr.io/suquant/wgrest:<version>-amd64 ghcr.io/suquant/wgrest:<version>-arm64 ghcr.io/suquant/wgrest:<version>-armv7`
+10. The feed for OpenWrt, from the published release: `gh workflow run demo.yml`. It lies on the page
+    of the demo, because the downloader of OpenWrt 24.10 and older cannot read github.com: a header
+    line of its answers is longer than the 4096 bytes the downloader has room for.
 
 ## When the present key is lost or given away
 

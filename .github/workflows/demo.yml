@@ -1,9 +1,12 @@
 # The demo of the page at https://suquant.github.io/wgrest/: the page with a made-up server inside
-# the browser (`just demo`). The repository's Pages source has to be "GitHub Actions".
+# the browser (`just demo`), and the feed for OpenWrt at https://suquant.github.io/wgrest/feed.
+# The repository's Pages source has to be "GitHub Actions".
 name: demo
 on:
   push:
     branches: [master]
+  # After a release: `gh workflow run demo`.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -26,6 +29,11 @@ jobs:
       - run: cd ui && npm ci --no-audit --no-fund && node demo/build.mjs
       # Nothing is published that the test in a browser has not passed.
       - run: cd ui && npx playwright install --with-deps chromium && npx playwright test -c tests/demo/playwright.config.ts && rm -rf demo-out/.results
+      # The signed feed for OpenWrt, from the latest release. The downloader of OpenWrt 24.10 and older
+      # cannot read github.com: it has room for header lines of 4096 bytes, and those are longer.
+      - run: gh release download -R "$GITHUB_REPOSITORY" -D ui/demo-out/feed -p 'Packages.*' -p packages.adb -p '*.ipk' -p '*.apk' -p 'wgrest-usign*.pub' -p wgrest-apk.pem
+        env:
+          GH_TOKEN: ${{ github.token }}
       # actions/upload-pages-artifact v5.0.1
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
