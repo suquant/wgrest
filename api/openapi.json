@@ -1,0 +1,6226 @@
+{
+  "components": {
+    "schemas": {
+      "Access": {
+        "description": "What a device's own file sends into the tunnel. It is not a permission on the server.",
+        "oneOf": [
+          {
+            "description": "All its traffic.",
+            "enum": [
+              "everything"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Only the local networks.",
+            "enum": [
+              "lan"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Only these ranges.",
+            "properties": {
+              "custom": {
+                "description": "Only these ranges.",
+                "items": {
+                  "$ref": "#/components/schemas/IpNet"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "custom"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AdminDoc": {
+        "description": "An admin without a secret.",
+        "properties": {
+          "invited": {
+            "description": "Whether the first login is still open.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The login name.",
+            "type": "string"
+          },
+          "two_step": {
+            "description": "Whether two-step codes are on.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "two_step",
+          "invited"
+        ],
+        "type": "object"
+      },
+      "AdmissionDoc": {
+        "description": "Whether a device may connect. Only a device that has a key shows one.",
+        "oneOf": [
+          {
+            "description": "It may.",
+            "properties": {
+              "public_key": {
+                "description": "Its public key.",
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "active"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "public_key",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "An admin stopped it.",
+            "properties": {
+              "public_key": {
+                "description": "Its public key.",
+                "type": "string"
+              },
+              "since": {
+                "description": "Unix time of the pause.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "enum": [
+                  "paused"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "public_key",
+              "since",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Its end date passed.",
+            "properties": {
+              "public_key": {
+                "description": "Its public key.",
+                "type": "string"
+              },
+              "since": {
+                "description": "Unix time it ended.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "enum": [
+                  "ended"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "public_key",
+              "since",
+              "status"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It has no key yet.",
+            "properties": {
+              "link_until": {
+                "description": "Unix time the open link ends; none if there is no link.",
+                "format": "int64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "waiting"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AdoptBody": {
+        "additionalProperties": false,
+        "description": "The body of `POST /files/{name}/adopt`; the file is named by the address.",
+        "properties": {
+          "seen_commands": {
+            "description": "The commands the admin was shown and accepts as never run.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "seen_commands"
+        ],
+        "type": "object"
+      },
+      "AppsFacts": {
+        "description": "`state.apps`: whether the switch can be had and how it stands.",
+        "properties": {
+          "host_name": {
+            "description": "The server's host name, which the app shows.",
+            "type": "string"
+          },
+          "on": {
+            "description": "It is switched on.",
+            "type": "boolean"
+          },
+          "possible": {
+            "description": "This machine can do it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "possible",
+          "on",
+          "host_name"
+        ],
+        "type": "object"
+      },
+      "AppsLive": {
+        "description": "`live.apps`: null while the switch is off. It never names another device of the account.",
+        "properties": {
+          "name": {
+            "description": "This server's own name in the app.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Code",
+                "description": "Only with `refused`: `exit_limit`, `refused_in_app` or `not_possible_here`."
+              }
+            ]
+          },
+          "since": {
+            "description": "Only with `no_answer`: unix time it began.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/AppsState",
+            "description": "Its state."
+          },
+          "using": {
+            "description": "The account's own devices on it now; 0 unless on.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "using"
+        ],
+        "type": "object"
+      },
+      "AppsState": {
+        "description": "How the switch for the ForestVPN apps stands.",
+        "enum": [
+          "connecting",
+          "waiting",
+          "on",
+          "no_answer",
+          "refused",
+          "unlinked"
+        ],
+        "type": "string"
+      },
+      "BTreeMap": {
+        "additionalProperties": {
+          "description": "One value that a sentence shows, such as a person's name or seconds to wait.",
+          "oneOf": [
+            {
+              "description": "A count, a line, a time.",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "description": "A name, a step, an address.",
+              "type": "string"
+            }
+          ]
+        },
+        "propertyNames": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "BackupAsk": {
+        "additionalProperties": false,
+        "description": "The body of `POST /backup`.",
+        "properties": {
+          "passphrase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Secret",
+                "description": "At least 12 characters. None, which only the shell may send, gives an open bundle."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "BrokenFile": {
+        "description": "A file that cannot be read as state.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Code",
+            "description": "What is wrong."
+          },
+          "file": {
+            "description": "The file.",
+            "type": "string"
+          },
+          "line": {
+            "description": "The first line that is wrong, from 1; 0 for the file as a whole.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file",
+          "line",
+          "code"
+        ],
+        "type": "object"
+      },
+      "Certificate": {
+        "description": "How the dashboard is served.",
+        "oneOf": [
+          {
+            "description": "HTTPS with the server's own certificate. The build for OpenWrt has no TLS: there it is\nplain HTTP, on the sockets that the keeper chose for that, with no proxy in front.",
+            "enum": [
+              "own"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "HTTPS with a certificate from Let's Encrypt for this name or address.",
+            "properties": {
+              "lets_encrypt": {
+                "$ref": "#/components/schemas/HostName",
+                "description": "HTTPS with a certificate from Let's Encrypt for this name or address."
+              }
+            },
+            "required": [
+              "lets_encrypt"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Plain HTTP on loopback for the proxy of this name.",
+            "properties": {
+              "off": {
+                "$ref": "#/components/schemas/HostName",
+                "description": "Plain HTTP on loopback for the proxy of this name."
+              }
+            },
+            "required": [
+              "off"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "CertificateState": {
+        "description": "The certificate that is served.",
+        "properties": {
+          "fingerprint": {
+            "description": "SHA-256 fingerprint as browsers show it.",
+            "type": "string"
+          },
+          "until": {
+            "description": "Unix time it ends.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "until"
+        ],
+        "type": "object"
+      },
+      "ChangedFile": {
+        "description": "A state file that was changed outside.",
+        "properties": {
+          "at": {
+            "description": "Unix time it was noticed.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "broken": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BrokenFile",
+                "description": "Set if the file cannot be read."
+              }
+            ]
+          },
+          "edits": {
+            "description": "What differs from what runs.",
+            "items": {
+              "$ref": "#/components/schemas/Edit"
+            },
+            "type": "array"
+          },
+          "file": {
+            "description": "The network.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "at",
+          "edits"
+        ],
+        "type": "object"
+      },
+      "Check": {
+        "description": "The check as a whole.",
+        "properties": {
+          "at": {
+            "description": "Unix time it started.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "passive": {
+            "description": "Nothing was sent to test: it is what was seen at `at`.",
+            "type": "boolean"
+          },
+          "running": {
+            "description": "Whether it still runs.",
+            "type": "boolean"
+          },
+          "steps": {
+            "description": "Its steps.",
+            "items": {
+              "$ref": "#/components/schemas/CheckStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "running",
+          "passive",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "CheckAsk": {
+        "additionalProperties": false,
+        "description": "The body of `POST /check`.",
+        "properties": {
+          "device": {
+            "description": "Start from this device.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "CheckName": {
+        "description": "The names of the check's steps, in the order of the route.",
+        "enum": [
+          "device",
+          "engine",
+          "port",
+          "forwarding",
+          "other_firewalls",
+          "nat",
+          "address_clash",
+          "exit",
+          "dns",
+          "large_packets",
+          "clock",
+          "apps"
+        ],
+        "type": "string"
+      },
+      "CheckResult": {
+        "description": "How one step went.",
+        "oneOf": [
+          {
+            "description": "It is being tested.",
+            "properties": {
+              "result": {
+                "enum": [
+                  "running"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "result"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It works.",
+            "properties": {
+              "result": {
+                "enum": [
+                  "fine"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "$ref": "#/components/schemas/BTreeMap",
+                "description": "What the sentence shows, such as the time an answer took."
+              }
+            },
+            "required": [
+              "result"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The way ends here.",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/Code",
+                "description": "What is wrong."
+              },
+              "result": {
+                "enum": [
+                  "broken"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "$ref": "#/components/schemas/BTreeMap",
+                "description": "What the sentence shows."
+              }
+            },
+            "required": [
+              "code",
+              "result"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It works, but look.",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/Code",
+                "description": "What to look at."
+              },
+              "result": {
+                "enum": [
+                  "warn"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "$ref": "#/components/schemas/BTreeMap",
+                "description": "What the sentence shows."
+              }
+            },
+            "required": [
+              "code",
+              "result"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No way to know: never shown as fine.",
+            "properties": {
+              "result": {
+                "enum": [
+                  "not_tested"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "result"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Behind a broken step.",
+            "properties": {
+              "result": {
+                "enum": [
+                  "not_reached"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "result"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "CheckStep": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CheckResult",
+            "description": "How it went."
+          },
+          {
+            "properties": {
+              "exit": {
+                "description": "For the exit, DNS and packet steps.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "step": {
+                "$ref": "#/components/schemas/CheckName",
+                "description": "Which step."
+              }
+            },
+            "required": [
+              "step"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "One step of the check."
+      },
+      "ClientKind": {
+        "description": "What a device's file is written for.",
+        "enum": [
+          "wireguard",
+          "fvpnq"
+        ],
+        "type": "string"
+      },
+      "Code": {
+        "description": "The name of one thing that can be wrong, as the API sends it.",
+        "enum": [
+          "bad_request",
+          "too_large",
+          "not_found",
+          "login_needed",
+          "login_wrong",
+          "code_needed",
+          "code_wrong",
+          "slow_down",
+          "password_again",
+          "needs_https",
+          "changed_meanwhile",
+          "etag_needed",
+          "change_pending",
+          "engine_missing",
+          "free_connection_cost",
+          "account_full",
+          "last_admin",
+          "name_in_use",
+          "confirm_gone",
+          "key_invalid",
+          "no_network",
+          "address_needed",
+          "file_invalid",
+          "port_missing",
+          "save_config",
+          "not_applied",
+          "keeper_away",
+          "not_ready",
+          "name_empty",
+          "name_taken",
+          "address_taken",
+          "range_full",
+          "address_invalid",
+          "range_invalid",
+          "range_clash",
+          "date_past",
+          "dns_invalid",
+          "port_invalid",
+          "port_taken",
+          "changed_on_disk",
+          "link_gone",
+          "vpn_only_refused",
+          "certificate_name",
+          "certificate_port",
+          "certificate_limit",
+          "exit_file_invalid",
+          "exit_file_hooks",
+          "free_used_up",
+          "free_refused",
+          "pairing_https",
+          "download_mismatch",
+          "download_failed",
+          "download_unlicensed",
+          "engine_unavailable",
+          "turned_off_by_host",
+          "backup_passphrase",
+          "backup_damaged",
+          "backup_newer",
+          "disk_full",
+          "package_owns_routing",
+          "password_short",
+          "engine_stopped",
+          "module_missing",
+          "no_packets",
+          "no_public_address",
+          "forwarding_off",
+          "dropped_by",
+          "nat_missing",
+          "address_clash",
+          "exit_no_answer",
+          "exit_connecting",
+          "dns_no_answer",
+          "large_packets_lost",
+          "server_offline",
+          "kept_removing",
+          "route_left_out",
+          "clock_unsure",
+          "certificate_expiring",
+          "link_needed",
+          "exit_limit",
+          "refused_in_app",
+          "not_possible_here",
+          "busy",
+          "page_port_taken"
+        ],
+        "type": "string"
+      },
+      "Confirm": {
+        "description": "A change that waits for \"Keep the change\".",
+        "properties": {
+          "id": {
+            "description": "Its number.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "until": {
+            "description": "Unix time it undoes itself.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "until"
+        ],
+        "type": "object"
+      },
+      "ConfirmAsk": {
+        "additionalProperties": false,
+        "description": "The body of `POST /confirm`.",
+        "properties": {
+          "id": {
+            "description": "The change's number.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "DeviceDns": {
+        "description": "A device's resolver.",
+        "oneOf": [
+          {
+            "description": "The exit's, else the server's.",
+            "enum": [
+              "auto"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "A resolver on the server.",
+            "enum": [
+              "server"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "This one address.",
+            "properties": {
+              "address": {
+                "description": "This one address.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "address"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "DeviceDoc": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AdmissionDoc",
+            "description": "Whether it may connect."
+          },
+          {
+            "properties": {
+              "access": {
+                "$ref": "#/components/schemas/Access",
+                "description": "What it sends into the tunnel."
+              },
+              "address4": {
+                "description": "Its IPv4 address in the tunnel.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "address6": {
+                "description": "Its IPv6 address in the tunnel.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "dns": {
+                "$ref": "#/components/schemas/DeviceDns",
+                "description": "Its resolver."
+              },
+              "ends": {
+                "description": "Unix time it ends.",
+                "format": "int64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "etag": {
+                "description": "The tag a `PATCH` is based on.",
+                "type": "string"
+              },
+              "exit": {
+                "description": "Its exit.",
+                "type": "string"
+              },
+              "id": {
+                "description": "Its id.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              },
+              "network": {
+                "description": "Its network.",
+                "type": "string"
+              },
+              "note": {
+                "description": "Free text.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "person": {
+                "description": "The person.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "site_lan": {
+                "description": "The networks behind a site.",
+                "items": {
+                  "$ref": "#/components/schemas/IpNet"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "etag",
+              "network",
+              "name",
+              "access",
+              "dns",
+              "exit",
+              "site_lan"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A device's settings."
+      },
+      "DeviceEdit": {
+        "additionalProperties": false,
+        "description": "What `PATCH /devices/{id}` gives: an absent field stays as it is.",
+        "properties": {
+          "access": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Access",
+                "description": "New access."
+              }
+            ]
+          },
+          "address": {
+            "default": null,
+            "description": "A new IPv4 address in the tunnel.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dns": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceDns",
+                "description": "A new resolver."
+              }
+            ]
+          },
+          "ends": {
+            "default": null,
+            "description": "A new end date; `null` is none.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "exit": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExitRef",
+                "description": "A new exit."
+              }
+            ]
+          },
+          "name": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Name",
+                "description": "A new name."
+              }
+            ]
+          },
+          "note": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Name",
+                "description": "A new note; `null` is none."
+              }
+            ]
+          },
+          "person": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Name",
+                "description": "A new person; `null` is none."
+              }
+            ]
+          },
+          "site_lan": {
+            "default": null,
+            "description": "New networks behind it.",
+            "items": {
+              "$ref": "#/components/schemas/IpNet"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DeviceFile": {
+        "description": "A device's own file. The server writes all of it but the private key.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The text with [`KEY_GAP`] once, for the browser or shell that made the key."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "type": "object"
+      },
+      "DeviceId": {
+        "type": "string"
+      },
+      "DeviceState": {
+        "description": "The word for a device. A reason exists only for \"No internet\".",
+        "oneOf": [
+          {
+            "description": "A handshake in the last 3 minutes and an open way out.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "online"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "An older handshake.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "last_seen"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No handshake ever.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "never_connected"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Stopped by an admin.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "paused"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Its end date passed.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "ended"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It cannot reach the internet.",
+            "properties": {
+              "reason": {
+                "$ref": "#/components/schemas/Code",
+                "description": "Why."
+              },
+              "state": {
+                "enum": [
+                  "no_internet"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "$ref": "#/components/schemas/BTreeMap",
+                "description": "What the sentence shows."
+              }
+            },
+            "required": [
+              "reason",
+              "state"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Edit": {
+        "description": "One difference.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EditKind",
+            "description": "Its kind."
+          },
+          "name": {
+            "description": "The name of the thing.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "EditKind": {
+        "description": "What differs between two states, in the words of \"1 device added\".",
+        "enum": [
+          "device_added",
+          "device_removed",
+          "device_changed",
+          "network_changed",
+          "exit_changed",
+          "settings_changed"
+        ],
+        "type": "string"
+      },
+      "EngineDoc": {
+        "description": "Facts about ForestVPN's engine, shown before anything is fetched.",
+        "properties": {
+          "available": {
+            "description": "Whether there is one for this machine.",
+            "type": "boolean"
+          },
+          "contacts": {
+            "description": "What it contacts.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "downloads": {
+            "description": "Whether this build downloads.",
+            "type": "boolean"
+          },
+          "installed": {
+            "description": "The version that is installed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "licence": {
+            "description": "The text of its licence; empty until the file that carries it is here.",
+            "type": "string"
+          },
+          "publisher": {
+            "description": "Who makes it.",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Its SHA-256.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size": {
+            "description": "Its size in bytes.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "Where it comes from.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "description": "The version on offer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "publisher",
+          "licence",
+          "contacts",
+          "downloads",
+          "available"
+        ],
+        "type": "object"
+      },
+      "EngineFile": {
+        "description": "The `?name=` of `PUT /engine/file`: which of the three files of a release the body is.",
+        "enum": [
+          "manifest",
+          "signature",
+          "archive"
+        ],
+        "type": "string"
+      },
+      "EngineKind": {
+        "description": "The program that runs a network.",
+        "enum": [
+          "wireguard",
+          "fvpnq"
+        ],
+        "type": "string"
+      },
+      "ExitDoc": {
+        "description": "An exit without its keys.",
+        "properties": {
+          "etag": {
+            "description": "The tag a `PATCH` is based on.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "ipv6": {
+            "description": "Whether it carries IPv6.",
+            "type": "boolean"
+          },
+          "location": {
+            "description": "The chosen ForestVPN place.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Its name; none for ForestVPN.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolver": {
+            "description": "The resolver asked through it.",
+            "type": "string"
+          },
+          "when_down": {
+            "$ref": "#/components/schemas/WhenDown",
+            "description": "What happens when it does not answer."
+          }
+        },
+        "required": [
+          "id",
+          "etag",
+          "when_down",
+          "resolver",
+          "ipv6"
+        ],
+        "type": "object"
+      },
+      "ExitEdit": {
+        "additionalProperties": false,
+        "description": "What a `PATCH` of an exit gives.",
+        "properties": {
+          "devices": {
+            "default": null,
+            "description": "Exactly the devices that use it from now on.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceId"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "file": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Secret",
+                "description": "A new file."
+              }
+            ]
+          },
+          "location": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Location",
+                "description": "A new place, for ForestVPN."
+              }
+            ]
+          },
+          "name": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Name",
+                "description": "A new name, for a file's exit."
+              }
+            ]
+          },
+          "spend_connection": {
+            "default": false,
+            "description": "The admin was told that this may spend a Free connection.",
+            "type": "boolean"
+          },
+          "when_down": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WhenDown",
+                "description": "What happens when it does not answer."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "ExitRef": {
+        "type": "string"
+      },
+      "ExitState": {
+        "description": "The word for an exit.",
+        "oneOf": [
+          {
+            "description": "It answered.",
+            "properties": {
+              "since": {
+                "description": "Unix time of the last answer.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "enum": [
+                  "open"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "since",
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Not yet, and no probe was missed.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "connecting"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It does not answer.",
+            "properties": {
+              "since": {
+                "description": "Unix time of the first miss.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "state": {
+                "enum": [
+                  "no_answer"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "since",
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "ForestVPN Free has nothing left.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "used_up"
+                ],
+                "type": "string"
+              },
+              "until": {
+                "description": "Unix time it returns.",
+                "format": "int64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "ForestVPN refused for another reason.",
+            "properties": {
+              "code": {
+                "description": "Its code.",
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "refused"
+                ],
+                "type": "string"
+              },
+              "until": {
+                "description": "Unix time of the next try.",
+                "format": "int64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "No device that is not paused uses it, or it is turned off.",
+            "properties": {
+              "state": {
+                "enum": [
+                  "off"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "FaultDoc": {
+        "description": "A fault as the page, the shell and `/metrics` show it.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Code",
+            "description": "What."
+          },
+          "network": {
+            "description": "Which network, if one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retry_at": {
+            "description": "Unix time of the next try.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "since": {
+            "description": "Unix time it was first seen.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "step": {
+            "$ref": "#/components/schemas/Step",
+            "description": "Where."
+          },
+          "values": {
+            "$ref": "#/components/schemas/BTreeMap",
+            "description": "What the sentence shows."
+          }
+        },
+        "required": [
+          "step",
+          "code",
+          "since"
+        ],
+        "type": "object"
+      },
+      "FixAsk": {
+        "additionalProperties": false,
+        "description": "The body of `POST /check/fix`.",
+        "properties": {
+          "step": {
+            "$ref": "#/components/schemas/FixStep",
+            "description": "What to repair."
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      },
+      "FixStep": {
+        "description": "The repairs that exist.",
+        "enum": [
+          "engine",
+          "forwarding",
+          "other_firewalls",
+          "nat",
+          "mtu"
+        ],
+        "type": "string"
+      },
+      "ForestVpnLive": {
+        "description": "What the page needs of the ForestVPN account, also when only the apps are on.",
+        "properties": {
+          "city": {
+            "description": "The city in use.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linked": {
+            "description": "An account is linked.",
+            "type": "boolean"
+          },
+          "tier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Tier",
+                "description": "The plan."
+              }
+            ]
+          }
+        },
+        "required": [
+          "linked"
+        ],
+        "type": "object"
+      },
+      "FoundDoc": {
+        "description": "A file on the server that was found or changed, as `GET /files` shows it.",
+        "properties": {
+          "broken": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BrokenFile",
+                "description": "Set if it cannot be read."
+              }
+            ]
+          },
+          "commands": {
+            "description": "Its commands, which wgrest never runs.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "devices": {
+            "description": "The names of its devices, as far as they have one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "edits": {
+            "description": "What differs from what runs.",
+            "items": {
+              "$ref": "#/components/schemas/Edit"
+            },
+            "type": "array"
+          },
+          "file": {
+            "description": "The network.",
+            "type": "string"
+          },
+          "ours": {
+            "description": "Whether wgrest looks after this network already.",
+            "type": "boolean"
+          },
+          "seen": {
+            "description": "SHA-256 of the text; none if the file was deleted.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unnamed": {
+            "description": "How many have none.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file",
+          "ours",
+          "devices",
+          "unnamed",
+          "commands",
+          "edits"
+        ],
+        "type": "object"
+      },
+      "HostFile": {
+        "description": "The hosting company's `[Host]` block.",
+        "properties": {
+          "code": {
+            "description": "Its referral code.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exits_and_engines_off": {
+            "description": "Exits and engines do not exist on this server.",
+            "type": "boolean"
+          },
+          "firewall_help": {
+            "description": "Where its firewall is set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo": {
+            "description": "A picture for the footer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Its name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "security_notice": {
+            "description": "Sets the daily look for a newer version.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "support": {
+            "description": "Where to get help.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "exits_and_engines_off"
+        ],
+        "type": "object"
+      },
+      "HostName": {
+        "type": "string"
+      },
+      "Hour": {
+        "description": "One hour of a device's traffic.",
+        "properties": {
+          "at": {
+            "description": "Unix time the hour starts.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "down": {
+            "description": "Bytes to the device.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "up": {
+            "description": "Bytes from it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "down",
+          "up"
+        ],
+        "type": "object"
+      },
+      "IfName": {
+        "type": "string"
+      },
+      "IpNet": {
+        "type": "string"
+      },
+      "Job": {
+        "description": "How far a long task is.",
+        "properties": {
+          "done": {
+            "description": "Bytes done.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "failed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Problem",
+                "description": "Set when it failed."
+              }
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobKind",
+            "description": "What it does."
+          },
+          "total": {
+            "description": "Bytes in all.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "done",
+          "total"
+        ],
+        "type": "object"
+      },
+      "JobKind": {
+        "description": "What a long task does.",
+        "enum": [
+          "download",
+          "install"
+        ],
+        "type": "string"
+      },
+      "KeyFields": {
+        "description": "The two fields of [`KeyOrLink`] as the API has them.",
+        "properties": {
+          "link": {
+            "description": "True to get a setup link instead.",
+            "type": "boolean"
+          },
+          "public_key": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicKey",
+                "description": "The device's public key."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "KeyOrLink": {
+        "description": "The two fields of [`KeyOrLink`] as the API has them.",
+        "properties": {
+          "link": {
+            "description": "True to get a setup link instead.",
+            "type": "boolean"
+          },
+          "public_key": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicKey",
+                "description": "The device's public key."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "LanMode": {
+        "description": "How devices reach the server's LAN.",
+        "enum": [
+          "nat",
+          "routed"
+        ],
+        "type": "string"
+      },
+      "LinkCode": {
+        "additionalProperties": false,
+        "description": "The body of `/links/open`.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The code after `#` in the link."
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "LinkInfo": {
+        "description": "What an open link is for.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind",
+            "description": "Its kind."
+          },
+          "name": {
+            "description": "The device's or admin's name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "until": {
+            "description": "Unix time it ends.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "until"
+        ],
+        "type": "object"
+      },
+      "LinkKind": {
+        "description": "The kinds of link.",
+        "enum": [
+          "device",
+          "welcome",
+          "password"
+        ],
+        "type": "string"
+      },
+      "LinkState": {
+        "description": "What the setup page shows of its device.",
+        "enum": [
+          "waiting",
+          "online",
+          "no_internet"
+        ],
+        "type": "string"
+      },
+      "LinkUse": {
+        "additionalProperties": false,
+        "description": "The body of `/links/use`.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The link's code."
+          },
+          "public_key": {
+            "description": "The public half of the key the browser made.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "public_key"
+        ],
+        "type": "object"
+      },
+      "LinkUsed": {
+        "description": "What the recipient's browser gets for its key.",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/DeviceFile",
+            "description": "The device's file with a gap for the private key."
+          },
+          "watch": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "Asks for the state of this one device, for 24 h."
+          }
+        },
+        "required": [
+          "file",
+          "watch"
+        ],
+        "type": "object"
+      },
+      "LinkWatch": {
+        "additionalProperties": false,
+        "description": "The body of `/links/watch`.",
+        "properties": {
+          "watch": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The watch code that `/links/use` returned."
+          }
+        },
+        "required": [
+          "watch"
+        ],
+        "type": "object"
+      },
+      "Live": {
+        "description": "`GET /live`: what moves. The page shows it as it is; only `live()` judges.",
+        "properties": {
+          "apps": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AppsLive",
+                "description": "The switch for the ForestVPN apps; null while it is off."
+              }
+            ]
+          },
+          "arrived": {
+            "additionalProperties": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Unix time a packet last arrived, by network.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "at": {
+            "description": "Unix time it was made.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "changed": {
+            "description": "Files changed outside wgrest.",
+            "items": {
+              "$ref": "#/components/schemas/ChangedFile"
+            },
+            "type": "array"
+          },
+          "check": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Check",
+                "description": "The check that runs or ran last."
+              }
+            ]
+          },
+          "confirm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Confirm",
+                "description": "A change that undoes itself unless kept."
+              }
+            ]
+          },
+          "devices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LiveDevice"
+            },
+            "description": "Each device's state.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "exits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExitState"
+            },
+            "description": "Each exit's state.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "faults": {
+            "description": "The faults that stand.",
+            "items": {
+              "$ref": "#/components/schemas/FaultDoc"
+            },
+            "type": "array"
+          },
+          "forestvpn": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ForestVpnLive",
+                "description": "The account and its plan; null while the engine is not read."
+              }
+            ]
+          },
+          "job": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Job",
+                "description": "A download or installation in progress."
+              }
+            ]
+          },
+          "old_address": {
+            "description": "Devices whose file has the old address.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pair": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Pair",
+                "description": "An open pairing."
+              }
+            ]
+          },
+          "revision": {
+            "description": "The revision of the state it was made from.",
+            "type": "string"
+          },
+          "upgrade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Upgrade",
+                "description": "The outcome of the last upgrade."
+              }
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "at",
+          "faults",
+          "devices",
+          "exits",
+          "arrived",
+          "changed",
+          "old_address"
+        ],
+        "type": "object"
+      },
+      "LiveDevice": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/DeviceState",
+            "description": "Its word, and the reason if any."
+          },
+          {
+            "properties": {
+              "day": {
+                "description": "Bytes in 24 hours.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "down": {
+                "description": "Bytes per second to it.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "from": {
+                "description": "Its source address, only while it is connected.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "handshake": {
+                "description": "Unix time of the last handshake.",
+                "format": "int64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "quantum": {
+                "description": "Its session is post-quantum: its file is the one for quantum clients, which has no\nconnection while the network runs another engine than fvpnq.",
+                "type": "boolean"
+              },
+              "up": {
+                "description": "Bytes per second from it.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "down",
+              "up",
+              "day"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "One device now."
+      },
+      "Location": {
+        "type": "string"
+      },
+      "LocationDoc": {
+        "description": "A place ForestVPN offers to this plan.",
+        "properties": {
+          "city": {
+            "description": "The city.",
+            "type": "string"
+          },
+          "country": {
+            "description": "The country.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "locked": {
+            "description": "Not for this plan.",
+            "type": "boolean"
+          },
+          "min_tier": {
+            "$ref": "#/components/schemas/Tier",
+            "description": "The plan it needs."
+          }
+        },
+        "required": [
+          "id",
+          "city",
+          "country",
+          "min_tier",
+          "locked"
+        ],
+        "type": "object"
+      },
+      "LogAction": {
+        "description": "What a change did, in the log. No address is ever in it.",
+        "enum": [
+          "device_added",
+          "device_edited",
+          "device_paused",
+          "device_resumed",
+          "device_removed",
+          "device_replaced",
+          "link_used",
+          "link_changed",
+          "device_ended",
+          "network_changed",
+          "file_decided",
+          "exit_changed",
+          "settings_changed",
+          "login_changed",
+          "admin_changed",
+          "token_changed",
+          "restored",
+          "backed_up",
+          "engine_changed",
+          "upgraded"
+        ],
+        "type": "string"
+      },
+      "LogEntry": {
+        "additionalProperties": false,
+        "description": "One line of the change log.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/LogAction",
+            "description": "What."
+          },
+          "admin": {
+            "description": "The admin or token, or `shell`; `wgrest` for what it did by itself.",
+            "type": "string"
+          },
+          "at": {
+            "description": "Unix time.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "device": {
+            "description": "The device, by id only: a removed one has no name here.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "description": "The network, exit, admin or token it was about.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "admin",
+          "action"
+        ],
+        "type": "object"
+      },
+      "Login": {
+        "additionalProperties": false,
+        "description": "The body of `/login`.",
+        "properties": {
+          "code": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Secret",
+                "description": "The two-step code, if it is on."
+              }
+            ]
+          },
+          "name": {
+            "description": "The admin's name.",
+            "type": "string"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The password."
+          }
+        },
+        "required": [
+          "name",
+          "password"
+        ],
+        "type": "object"
+      },
+      "LoginDoc": {
+        "description": "What `/login` answers.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionDoc",
+            "description": "Logged in."
+          },
+          {
+            "description": "The password was preset by the host and has to be replaced first.",
+            "properties": {
+              "choose": {
+                "$ref": "#/components/schemas/Secret",
+                "description": "The code for `/links/welcome`."
+              }
+            },
+            "required": [
+              "choose"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "Name": {
+        "type": "string"
+      },
+      "NetworkDoc": {
+        "description": "A network without its private key.",
+        "properties": {
+          "address4": {
+            "$ref": "#/components/schemas/IpNet",
+            "description": "The IPv4 address and range."
+          },
+          "address6": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IpNet",
+                "description": "The IPv6 address and range."
+              }
+            ]
+          },
+          "engine": {
+            "$ref": "#/components/schemas/EngineKind",
+            "description": "Who runs it."
+          },
+          "etag": {
+            "description": "The tag a `PATCH` is based on.",
+            "type": "string"
+          },
+          "lan": {
+            "$ref": "#/components/schemas/LanMode",
+            "description": "How devices reach the LAN."
+          },
+          "mtu": {
+            "description": "The MTU in use.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "port": {
+            "description": "The UDP port.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "public_key": {
+            "description": "The server's public key.",
+            "type": "string"
+          },
+          "stopped": {
+            "description": "Stopped by an admin.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "What the page calls it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "etag",
+          "public_key",
+          "port",
+          "address4",
+          "mtu",
+          "lan",
+          "engine",
+          "stopped"
+        ],
+        "type": "object"
+      },
+      "NetworkEdit": {
+        "additionalProperties": false,
+        "description": "What `PATCH /networks/{name}` gives.",
+        "properties": {
+          "engine": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EngineKind",
+                "description": "A new engine."
+              }
+            ]
+          },
+          "lan": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LanMode",
+                "description": "A new LAN mode."
+              }
+            ]
+          },
+          "mtu": {
+            "default": null,
+            "description": "A new MTU; `null` is the usual one.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "port": {
+            "default": null,
+            "description": "A new port.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "range": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IpNet",
+                "description": "A new range."
+              }
+            ]
+          },
+          "title": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Name",
+                "description": "A new title; `null` is none."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "NewAdmin": {
+        "additionalProperties": false,
+        "description": "What `POST /admins` gives.",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Name",
+            "description": "The login name."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "NewDevice": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/KeyOrLink",
+            "description": "`public_key` or `link`."
+          },
+          {
+            "properties": {
+              "access": {
+                "$ref": "#/components/schemas/Access",
+                "description": "What it sends into the tunnel."
+              },
+              "dns": {
+                "$ref": "#/components/schemas/DeviceDns",
+                "description": "Its resolver."
+              },
+              "ends": {
+                "description": "Unix time it ends.",
+                "format": "int64",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "exit": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExitRef",
+                    "description": "Its exit; none is the server's choice for new devices."
+                  }
+                ]
+              },
+              "name": {
+                "$ref": "#/components/schemas/Name",
+                "description": "Its name."
+              },
+              "network": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/IfName",
+                    "description": "Its network; none is the first."
+                  }
+                ]
+              },
+              "note": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Name",
+                    "description": "Free text."
+                  }
+                ]
+              },
+              "person": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Name",
+                    "description": "The person it belongs to."
+                  }
+                ]
+              },
+              "site_lan": {
+                "description": "The networks behind it, for a site.",
+                "items": {
+                  "$ref": "#/components/schemas/IpNet"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "What `POST /devices` gives."
+      },
+      "NewFileExit": {
+        "additionalProperties": false,
+        "description": "The body of `POST /exits`.",
+        "properties": {
+          "devices": {
+            "description": "The devices that move to it.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceId"
+            },
+            "type": "array"
+          },
+          "file": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The file's text."
+          },
+          "name": {
+            "$ref": "#/components/schemas/Name",
+            "description": "Its name."
+          },
+          "when_down": {
+            "$ref": "#/components/schemas/WhenDown",
+            "description": "What happens when it does not answer."
+          }
+        },
+        "required": [
+          "name",
+          "file",
+          "when_down",
+          "devices"
+        ],
+        "type": "object"
+      },
+      "NewForestVpnExit": {
+        "additionalProperties": false,
+        "description": "The body of `POST /exits/forestvpn`.",
+        "properties": {
+          "devices": {
+            "description": "The devices that move to it.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceId"
+            },
+            "type": "array"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location",
+            "description": "The place."
+          },
+          "spend_connection": {
+            "description": "The admin was told that this may spend a Free connection.",
+            "type": "boolean"
+          },
+          "when_down": {
+            "$ref": "#/components/schemas/WhenDown",
+            "description": "What happens when it does not answer."
+          }
+        },
+        "required": [
+          "location",
+          "when_down",
+          "devices"
+        ],
+        "type": "object"
+      },
+      "NewNetwork": {
+        "additionalProperties": false,
+        "description": "What `POST /networks` gives.",
+        "properties": {
+          "engine": {
+            "default": "wireguard",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EngineKind",
+                "description": "Who runs it."
+              }
+            ]
+          },
+          "lan": {
+            "default": "nat",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LanMode",
+                "description": "How its devices reach the LAN."
+              }
+            ]
+          },
+          "mtu": {
+            "default": null,
+            "description": "Its MTU.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "port": {
+            "default": null,
+            "description": "Its port; none picks a free one.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "range": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IpNet",
+                "description": "Its IPv4 range; none picks a free one."
+              }
+            ]
+          },
+          "title": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Name",
+                "description": "What the page calls it."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "NewPassword": {
+        "additionalProperties": false,
+        "description": "The body of `PUT /password`.",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The present password."
+          },
+          "new": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The new one."
+          }
+        },
+        "required": [
+          "current",
+          "new"
+        ],
+        "type": "object"
+      },
+      "NewToken": {
+        "additionalProperties": false,
+        "description": "What `POST /tokens` gives.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TokenKind",
+            "description": "What it may do."
+          },
+          "name": {
+            "$ref": "#/components/schemas/Name",
+            "description": "Its name."
+          }
+        },
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "OtherFirewalls": {
+        "description": "What is done about another firewall that drops the traffic.",
+        "enum": [
+          "ask",
+          "manage"
+        ],
+        "type": "string"
+      },
+      "Pair": {
+        "description": "An open pairing with ForestVPN.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The code to confirm."
+          },
+          "open": {
+            "description": "The address to open, printed in full.",
+            "type": "string"
+          },
+          "until": {
+            "description": "Unix time the code ends.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "open",
+          "until"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "description": "Why something was not done, without a word of English.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Code",
+            "description": "What is wrong."
+          },
+          "field": {
+            "description": "The field it is about.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "values": {
+            "$ref": "#/components/schemas/BTreeMap",
+            "description": "What the sentence shows."
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "PublicKey": {
+        "type": "string"
+      },
+      "Reachable": {
+        "description": "Who the dashboard answers.",
+        "enum": [
+          "anywhere",
+          "vpn"
+        ],
+        "type": "string"
+      },
+      "RestoreAsk": {
+        "additionalProperties": false,
+        "description": "The body of `POST /restore`.",
+        "properties": {
+          "confirm_now": {
+            "description": "Skip the 60 s clock, from the shell.",
+            "type": "boolean"
+          },
+          "file": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The file's text."
+          },
+          "passphrase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Secret",
+                "description": "The passphrase of a sealed file."
+              }
+            ]
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "type": "object"
+      },
+      "Secret": {
+        "description": "Text that must not be printed: a password, a session, a link's code, a file with keys in it.",
+        "type": "string"
+      },
+      "SeenBody": {
+        "additionalProperties": false,
+        "description": "The body of `POST /files/{name}/apply` and `/undo`.",
+        "properties": {
+          "seen": {
+            "description": "SHA-256 of the text the admin was shown.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "type": "object"
+      },
+      "ServerDns": {
+        "description": "The resolver of devices that choose none.",
+        "oneOf": [
+          {
+            "description": "A resolver on this machine: questions are not rewritten.",
+            "enum": [
+              "server"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "This one address.",
+            "properties": {
+              "address": {
+                "description": "This one address.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "address"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ServerDoc": {
+        "description": "The server's settings and what it is.",
+        "properties": {
+          "address": {
+            "description": "What devices dial.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "certificate": {
+            "$ref": "#/components/schemas/Certificate",
+            "description": "How it is served."
+          },
+          "container": {
+            "description": "The server runs in a container.",
+            "type": "boolean"
+          },
+          "dns": {
+            "$ref": "#/components/schemas/ServerDns",
+            "description": "The resolver of devices that choose none."
+          },
+          "etag": {
+            "description": "The tag a `PATCH /settings` is based on.",
+            "type": "string"
+          },
+          "hide_forestvpn": {
+            "description": "Whether ForestVPN is left out.",
+            "type": "boolean"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostFile",
+            "description": "The hosting company's file."
+          },
+          "installed": {
+            "description": "Unix time this version was installed.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ipv6": {
+            "description": "Whether devices get IPv6.",
+            "type": "boolean"
+          },
+          "lan_address": {
+            "description": "The server's address in its LAN.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaves_from": {
+            "description": "The address the server's own traffic leaves from, if it is known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "listen": {
+            "description": "Where the dashboard listens.",
+            "type": "string"
+          },
+          "new_device_exit": {
+            "description": "The exit of new devices.",
+            "type": "string"
+          },
+          "newer_version": {
+            "description": "A newer one, if it was looked for.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openwrt": {
+            "description": "The server is an OpenWrt router.",
+            "type": "boolean"
+          },
+          "other_firewalls": {
+            "$ref": "#/components/schemas/OtherFirewalls",
+            "description": "What is done about Docker, ufw and firewalld."
+          },
+          "reachable": {
+            "$ref": "#/components/schemas/Reachable",
+            "description": "Who it answers."
+          },
+          "security_notice": {
+            "description": "Whether a newer version is looked for.",
+            "type": "boolean"
+          },
+          "served": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CertificateState",
+                "description": "What web says of the certificate."
+              }
+            ]
+          },
+          "version": {
+            "description": "This version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "etag",
+          "listen",
+          "reachable",
+          "certificate",
+          "dns",
+          "ipv6",
+          "new_device_exit",
+          "hide_forestvpn",
+          "other_firewalls",
+          "container",
+          "openwrt",
+          "security_notice",
+          "version",
+          "installed",
+          "host"
+        ],
+        "type": "object"
+      },
+      "SessionDoc": {
+        "description": "What `/login` and `/links/welcome` answer. The page cookie of [`Session`] goes into its\nheader only, where no script sees it.",
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "Sent as `Authorization: Bearer`."
+          },
+          "until": {
+            "description": "Unix time it ends at the latest.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session",
+          "until"
+        ],
+        "type": "object"
+      },
+      "SettingsEdit": {
+        "additionalProperties": false,
+        "description": "What `PATCH /settings` and `POST /certificate` give.",
+        "properties": {
+          "address": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HostName",
+                "description": "What devices dial."
+              }
+            ]
+          },
+          "certificate": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Certificate",
+                "description": "How it is served."
+              }
+            ]
+          },
+          "dns": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServerDns",
+                "description": "The server's resolver."
+              }
+            ]
+          },
+          "hide_forestvpn": {
+            "default": null,
+            "description": "Whether ForestVPN is left out.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "ipv6": {
+            "default": null,
+            "description": "Whether devices get IPv6.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "listen": {
+            "default": null,
+            "description": "Where the dashboard listens.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "new_device_exit": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExitRef",
+                "description": "The exit of new devices."
+              }
+            ]
+          },
+          "other_firewalls": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OtherFirewalls",
+                "description": "What is done about Docker, ufw and firewalld."
+              }
+            ]
+          },
+          "reachable": {
+            "default": null,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Reachable",
+                "description": "Who the dashboard answers."
+              }
+            ]
+          },
+          "security_notice": {
+            "default": null,
+            "description": "Whether a newer version is looked for.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "StateDoc": {
+        "description": "`GET /state`: all settings. It changes only when somebody changes something.",
+        "properties": {
+          "admins": {
+            "description": "Who can log in.",
+            "items": {
+              "$ref": "#/components/schemas/AdminDoc"
+            },
+            "type": "array"
+          },
+          "apps": {
+            "$ref": "#/components/schemas/AppsFacts",
+            "description": "The switch for the ForestVPN apps."
+          },
+          "devices": {
+            "description": "The devices of all networks.",
+            "items": {
+              "$ref": "#/components/schemas/DeviceDoc"
+            },
+            "type": "array"
+          },
+          "exits": {
+            "description": "The exits other than Direct.",
+            "items": {
+              "$ref": "#/components/schemas/ExitDoc"
+            },
+            "type": "array"
+          },
+          "networks": {
+            "description": "The networks.",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDoc"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "description": "Equal state, equal revision.",
+            "type": "string"
+          },
+          "server": {
+            "$ref": "#/components/schemas/ServerDoc",
+            "description": "Settings of the server."
+          },
+          "tokens": {
+            "description": "Programs that can log in.",
+            "items": {
+              "$ref": "#/components/schemas/TokenDoc"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision",
+          "server",
+          "admins",
+          "tokens",
+          "networks",
+          "devices",
+          "exits",
+          "apps"
+        ],
+        "type": "object"
+      },
+      "Step": {
+        "description": "Where a fault happened. The first eight are the steps of the routine, in its order.",
+        "enum": [
+          "guard",
+          "policy",
+          "link",
+          "address",
+          "devices",
+          "routes",
+          "other_firewalls",
+          "forwarding",
+          "save",
+          "exit",
+          "listen",
+          "clock"
+        ],
+        "type": "string"
+      },
+      "Tier": {
+        "description": "The ForestVPN plan.",
+        "enum": [
+          "free",
+          "premium"
+        ],
+        "type": "string"
+      },
+      "TokenDoc": {
+        "description": "A token without its value.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/TokenKind",
+            "description": "What it may do."
+          },
+          "made": {
+            "description": "Unix time it was made.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "made"
+        ],
+        "type": "object"
+      },
+      "TokenKind": {
+        "description": "What a token may do.",
+        "enum": [
+          "all",
+          "metrics"
+        ],
+        "type": "string"
+      },
+      "TwoStepOff": {
+        "additionalProperties": false,
+        "description": "The body of `DELETE /two-step`.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "A present code."
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "TwoStepOn": {
+        "additionalProperties": false,
+        "description": "The body of `PUT /two-step`.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "A first code from it, to prove the app has it."
+          },
+          "secret": {
+            "description": "The shared value the browser made.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "code"
+        ],
+        "type": "object"
+      },
+      "Upgrade": {
+        "description": "How the last upgrade went.",
+        "properties": {
+          "at": {
+            "description": "Unix time.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "from": {
+            "description": "The version before.",
+            "type": "string"
+          },
+          "kept": {
+            "description": "False if the old one is back.",
+            "type": "boolean"
+          },
+          "to": {
+            "description": "The version tried.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "kept",
+          "at"
+        ],
+        "type": "object"
+      },
+      "Welcome": {
+        "additionalProperties": false,
+        "description": "The body of `/links/welcome`.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The first-login code."
+          },
+          "name": {
+            "$ref": "#/components/schemas/Name",
+            "description": "The admin's name."
+          },
+          "password": {
+            "$ref": "#/components/schemas/Secret",
+            "description": "The new password."
+          },
+          "two_step": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TwoStepOn",
+                "description": "Two-step codes from the start."
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "password"
+        ],
+        "type": "object"
+      },
+      "WhenDown": {
+        "description": "What devices get when their exit does not answer.",
+        "enum": [
+          "block",
+          "direct"
+        ],
+        "type": "string"
+      },
+      "Written": {
+        "allOf": [
+          {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WrittenObject",
+                "description": "The object that was written."
+              }
+            ]
+          },
+          {
+            "properties": {
+              "confirm": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Confirm",
+                    "description": "Set for a risky change, which is not saved yet."
+                  }
+                ]
+              },
+              "faults": {
+                "description": "Faults the change met; it is saved all the same.",
+                "items": {
+                  "$ref": "#/components/schemas/FaultDoc"
+                },
+                "type": "array"
+              },
+              "revision": {
+                "description": "The revision now.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "revision",
+              "faults"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "The answer to a change: it comes after the kernel was read back and the state saved."
+      },
+      "WrittenObject": {
+        "description": "The object of a write.",
+        "oneOf": [
+          {
+            "description": "A device that was added, edited or replaced.",
+            "properties": {
+              "device": {
+                "description": "A device that was added, edited or replaced.",
+                "properties": {
+                  "device": {
+                    "$ref": "#/components/schemas/DeviceDoc",
+                    "description": "Its settings."
+                  },
+                  "file": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Secret",
+                        "description": "The text of its file, when a key was given, with [`KEY_GAP`] for the private key."
+                      }
+                    ]
+                  },
+                  "link": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Secret",
+                        "description": "The code of its new setup link, shown once."
+                      }
+                    ]
+                  },
+                  "new_code_needed": {
+                    "description": "It has to scan a new code.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "device",
+                  "new_code_needed"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "device"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A network.",
+            "properties": {
+              "network": {
+                "$ref": "#/components/schemas/NetworkDoc",
+                "description": "A network."
+              }
+            },
+            "required": [
+              "network"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "An exit.",
+            "properties": {
+              "exit": {
+                "description": "An exit.",
+                "properties": {
+                  "exit": {
+                    "$ref": "#/components/schemas/ExitDoc",
+                    "description": "Its settings."
+                  },
+                  "notes": {
+                    "description": "What to tell: commands left out, or no answer yet.",
+                    "items": {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "exit",
+                  "notes"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "exit"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The server's settings.",
+            "properties": {
+              "server": {
+                "$ref": "#/components/schemas/ServerDoc",
+                "description": "The server's settings."
+              }
+            },
+            "required": [
+              "server"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The switch for the ForestVPN apps; null once it is off.",
+            "properties": {
+              "apps": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AppsLive",
+                    "description": "The switch for the ForestVPN apps; null once it is off."
+                  }
+                ]
+              }
+            },
+            "required": [
+              "apps"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "What a restore brought.",
+            "properties": {
+              "restored": {
+                "description": "What a restore brought.",
+                "properties": {
+                  "address": {
+                    "description": "The address they dial.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "devices": {
+                    "description": "How many devices.",
+                    "format": "int32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "left_out": {
+                    "description": "The commands that were left out.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "devices",
+                  "left_out"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "restored"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A new admin and the code of the first login, shown once.",
+            "properties": {
+              "admin": {
+                "description": "A new admin and the code of the first login, shown once.",
+                "properties": {
+                  "link": {
+                    "$ref": "#/components/schemas/Secret",
+                    "description": "The link's code."
+                  },
+                  "name": {
+                    "description": "The name.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "link"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "admin"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A new token, shown once.",
+            "properties": {
+              "token": {
+                "description": "A new token, shown once.",
+                "properties": {
+                  "name": {
+                    "description": "The name.",
+                    "type": "string"
+                  },
+                  "token": {
+                    "$ref": "#/components/schemas/Secret",
+                    "description": "The token."
+                  }
+                },
+                "required": [
+                  "name",
+                  "token"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "token"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "license": {
+      "name": "Apache-2.0"
+    },
+    "title": "wgrest",
+    "version": "3.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admins": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAdmin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "name_taken"
+        ]
+      }
+    },
+    "/api/v1/admins/{name}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "last_admin"
+        ]
+      }
+    },
+    "/api/v1/backup": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Secret"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "password_short",
+          "needs_https"
+        ]
+      }
+    },
+    "/api/v1/certificate": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "certificate_name",
+          "certificate_port",
+          "certificate_limit"
+        ]
+      }
+    },
+    "/api/v1/check": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Check"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Check"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "busy",
+          "not_applied"
+        ]
+      }
+    },
+    "/api/v1/check/fix": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "busy",
+          "not_applied"
+        ]
+      }
+    },
+    "/api/v1/check/report": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/confirm": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "confirm_gone"
+        ]
+      }
+    },
+    "/api/v1/devices": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "name_empty",
+          "name_taken",
+          "address_taken",
+          "address_invalid",
+          "address_needed",
+          "no_network",
+          "range_full",
+          "range_clash",
+          "date_past",
+          "dns_invalid",
+          "key_invalid",
+          "changed_on_disk"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "date_past"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "name_empty",
+          "name_taken",
+          "address_taken",
+          "address_invalid",
+          "address_needed",
+          "no_network",
+          "range_full",
+          "range_clash",
+          "date_past",
+          "dns_invalid",
+          "key_invalid",
+          "changed_on_disk"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/file": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "for",
+            "schema": {
+              "$ref": "#/components/schemas/ClientKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceFile"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/devices/{id}/link": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "link_gone"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "link_gone"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/pause": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "date_past"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/replace": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyFields"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "link_gone",
+          "key_invalid"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/resume": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "date_past"
+        ]
+      }
+    },
+    "/api/v1/devices/{id}/traffic": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Hour"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/engine": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "download_mismatch",
+          "download_failed",
+          "download_unlicensed",
+          "engine_unavailable",
+          "turned_off_by_host"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineDoc"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/engine/file": {
+      "put": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/EngineFile"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "download_mismatch",
+          "download_failed",
+          "download_unlicensed",
+          "engine_unavailable",
+          "turned_off_by_host"
+        ]
+      }
+    },
+    "/api/v1/engine/install": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "download_mismatch",
+          "download_failed",
+          "download_unlicensed",
+          "engine_unavailable",
+          "turned_off_by_host"
+        ]
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/exits": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFileExit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "exit_file_invalid",
+          "exit_file_hooks",
+          "turned_off_by_host"
+        ]
+      }
+    },
+    "/api/v1/exits/forestvpn": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "engine_missing",
+          "free_connection_cost",
+          "free_refused",
+          "free_used_up",
+          "package_owns_routing"
+        ]
+      },
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExitEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "engine_missing",
+          "free_connection_cost",
+          "free_refused",
+          "free_used_up",
+          "package_owns_routing"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewForestVpnExit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "engine_missing",
+          "free_connection_cost",
+          "free_refused",
+          "free_used_up",
+          "package_owns_routing"
+        ]
+      }
+    },
+    "/api/v1/exits/forestvpn/apps": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "spend_connection": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "engine_missing",
+          "link_needed",
+          "free_connection_cost",
+          "engine_unavailable",
+          "package_owns_routing",
+          "turned_off_by_host"
+        ]
+      }
+    },
+    "/api/v1/exits/forestvpn/link": {
+      "delete": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "account"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "account_full",
+          "pairing_https"
+        ]
+      }
+    },
+    "/api/v1/exits/forestvpn/locations": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LocationDoc"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "engine_missing"
+        ]
+      }
+    },
+    "/api/v1/exits/forestvpn/pair": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pair"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "pairing_https"
+        ]
+      }
+    },
+    "/api/v1/exits/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "turned_off_by_host"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExitEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "exit_file_invalid",
+          "exit_file_hooks",
+          "turned_off_by_host"
+        ]
+      }
+    },
+    "/api/v1/files": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FoundDoc"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/files/{name}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundDoc"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "file_invalid",
+          "port_missing",
+          "save_config"
+        ]
+      }
+    },
+    "/api/v1/files/{name}/adopt": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdoptBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "changed_meanwhile",
+          "file_invalid",
+          "port_missing",
+          "save_config"
+        ]
+      }
+    },
+    "/api/v1/files/{name}/apply": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "changed_meanwhile",
+          "file_invalid",
+          "port_missing",
+          "save_config"
+        ]
+      }
+    },
+    "/api/v1/files/{name}/undo": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "changed_meanwhile",
+          "file_invalid",
+          "port_missing",
+          "save_config"
+        ]
+      }
+    },
+    "/api/v1/links/open": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkInfo"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "security": [],
+        "x-codes": [
+          "link_gone"
+        ]
+      }
+    },
+    "/api/v1/links/use": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkUse"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkUsed"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "security": [],
+        "x-codes": [
+          "link_gone",
+          "key_invalid"
+        ]
+      }
+    },
+    "/api/v1/links/watch": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkWatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkState"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "security": [],
+        "x-codes": [
+          "link_gone"
+        ]
+      }
+    },
+    "/api/v1/links/welcome": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Welcome"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDoc"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "security": [],
+        "x-codes": [
+          "link_gone",
+          "password_short",
+          "code_wrong"
+        ]
+      }
+    },
+    "/api/v1/live": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Live"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/log": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LogEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/login": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginDoc"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "security": [],
+        "x-codes": [
+          "login_wrong",
+          "code_needed",
+          "code_wrong",
+          "slow_down"
+        ]
+      }
+    },
+    "/api/v1/logout": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/networks": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewNetwork"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "port_invalid",
+          "port_taken",
+          "name_in_use",
+          "range_invalid",
+          "range_full",
+          "range_clash",
+          "engine_missing",
+          "engine_unavailable"
+        ]
+      }
+    },
+    "/api/v1/networks/{name}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      },
+      "patch": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "port_invalid",
+          "port_taken",
+          "name_in_use",
+          "range_invalid",
+          "range_full",
+          "range_clash",
+          "engine_missing",
+          "engine_unavailable"
+        ]
+      }
+    },
+    "/api/v1/networks/{name}/file": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "changed_on_disk"
+        ]
+      }
+    },
+    "/api/v1/networks/{name}/start": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "changed_on_disk"
+        ]
+      }
+    },
+    "/api/v1/networks/{name}/stop": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "changed_on_disk"
+        ]
+      }
+    },
+    "/api/v1/password": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "login_wrong",
+          "password_short"
+        ]
+      }
+    },
+    "/api/v1/people/{name}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/people/{name}/pause": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/people/{name}/resume": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/restore": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "backup_passphrase",
+          "backup_damaged",
+          "backup_newer",
+          "needs_https"
+        ]
+      }
+    },
+    "/api/v1/settings": {
+      "patch": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "vpn_only_refused",
+          "dns_invalid",
+          "port_taken"
+        ]
+      }
+    },
+    "/api/v1/state": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateDoc"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "name_taken"
+        ]
+      }
+    },
+    "/api/v1/tokens/{name}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Written"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    },
+    "/api/v1/two-step": {
+      "delete": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoStepOff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "code_wrong"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoStepOn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "x-codes": [
+          "code_wrong"
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        },
+        "security": [],
+        "x-codes": [
+          "keeper_away"
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not done; `code` says why."
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

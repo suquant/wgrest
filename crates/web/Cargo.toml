@@ -1,0 +1,32 @@
+[package]
+name = "wgrest-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["tls"]
+# HTTPS, its certificates and downloads. Off on OpenWrt.
+tls = ["dep:hyper-rustls", "hyper-util/client-legacy", "dep:instant-acme", "dep:rcgen", "dep:rustls", "dep:tokio-rustls", "dep:webpki-roots"]
+
+[dependencies]
+axum.workspace = true
+futures-core.workspace = true
+hyper-rustls = { workspace = true, optional = true }
+hyper-util.workspace = true
+instant-acme = { workspace = true, optional = true }
+rcgen = { workspace = true, optional = true }
+ring.workspace = true
+rustls = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-rustls = { workspace = true, optional = true }
+webpki-roots = { workspace = true, optional = true }
+wgrest-core.workspace = true
+
+[lints]
+workspace = true
