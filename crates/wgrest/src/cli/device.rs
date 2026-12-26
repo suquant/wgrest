@@ -90,9 +90,10 @@ pub fn find<'a>(state: &'a StateDoc, name: &str) -> Result<&'a DeviceDoc, Fail> 
     match (found.next(), found.next()) {
         (Some(device), None) => Ok(device),
         (None, _) => Err(Code::NotFound.into()),
-        _ => Err(Fail::Said(
-            "More than one device has this name. Use its id from `wgrest device`.".to_owned(),
-        )),
+        _ => Err(Fail::Said(format!(
+            "More than one device has this name. Use its id from `{}`.",
+            words::command(state.server.container, "device")
+        ))),
     }
 }
 
@@ -123,7 +124,8 @@ fn list(shell: &mut Shell) -> Done {
     let state = shell.state()?;
     let live = shell.live()?;
     if state.devices.is_empty() {
-        return shell.say("No device yet. Add one with `wgrest device add <name>`.");
+        let add = words::command(state.server.container, "device add <name>");
+        return shell.say(format_args!("No device yet. Add one with `{add}`."));
     }
     for d in &state.devices {
         let address = d.address4.map(|a| a.to_string()).unwrap_or_default();

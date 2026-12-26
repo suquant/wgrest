@@ -317,8 +317,9 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
     if state.networks.is_empty() && !here.damaged.is_empty() {
         shell.say(format_args!(
             "{}.conf is a network of wgrest that cannot be read, so no new network was made. \
-             Put the file right, then run: wgrest network adopt <name>",
-            words::clean(&here.damaged.join(".conf, "))
+             Put the file right, then run: {}",
+            words::clean(&here.damaged.join(".conf, ")),
+            words::command(state.server.container, "network adopt <name>")
         ))?;
     } else if state.networks.is_empty() && wait {
         left_alone(shell, here)?;
@@ -336,9 +337,12 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
     if let Some(password) = &settings.password {
         if std::fs::metadata(&here.setup)?.permissions().mode() & 0o077 != 0 {
             let file = here.setup.display();
+            let container = shell.state()?.server.container;
+            let chmod = words::typed(container, &format!("chmod 600 {file}"));
+            let init = words::command(container, "init");
             return Err(Fail::Said(format!(
                 "The password in {file} is not taken: others on this server can read it. Put a \
-                 new one there, then run: chmod 600 {file}; wgrest init"
+                 new one there, then run: {chmod}; {init}"
             )));
         }
         let name = settings.admin.as_deref().unwrap_or("admin").parse()?;
@@ -361,6 +365,7 @@ fn first_network(shell: &mut Shell, here: &Here) -> Done {
         return Ok(());
     };
     let (name, port) = (made.name.clone(), made.port);
+    let adopt = words::command(state.server.container, "network adopt <name>");
     shell.say(format_args!(
         "The first network is made: {name}, UDP {port}."
     ))?;
@@ -369,12 +374,12 @@ fn first_network(shell: &mut Shell, here: &Here) -> Done {
         shell.say(if here.takeable.is_empty() {
             format!(
                 "WireGuard is set up here already ({names}): wgrest left it alone and cannot take \
-                 it over as it is. To see why, run: wgrest network adopt <name>"
+                 it over as it is. To see why, run: {adopt}"
             )
         } else {
             format!(
                 "WireGuard is set up here already ({names}): wgrest left it alone; the page can \
-                 take it over, or: wgrest network adopt <name>."
+                 take it over, or: {adopt}."
             )
         })?;
     }
@@ -387,10 +392,15 @@ fn left_alone(shell: &mut Shell, here: &Here) -> Done {
         "WireGuard is here already ({}). wgrest left it as it is and made no second network.",
         words::clean(&here.takeable.join(", "))
     ))?;
-    shell.say(
-        "To take it over, press \"Look at it\" in the dashboard, or run: wgrest network adopt <name>",
-    )?;
-    shell.say("For a network of wgrest's own instead, run: wgrest network add")?;
+    let container = shell.state()?.server.container;
+    shell.say(format_args!(
+        "To take it over, press \"Look at it\" in the dashboard, or run: {}",
+        words::command(container, "network adopt <name>")
+    ))?;
+    shell.say(format_args!(
+        "For a network of wgrest's own instead, run: {}",
+        words::command(container, "network add")
+    ))?;
     outside(shell, here, None)
 }
 

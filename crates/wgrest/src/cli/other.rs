@@ -238,15 +238,9 @@ pub fn setup_link(shell: &mut Shell, rest: &[String]) -> Done {
 /// The first device from the shell. `device add` refuses without a network or an address;
 /// `init` gives both, or says how to.
 fn without_a_browser(shell: &mut Shell, state: &StateDoc) -> Done {
-    // docs/install.md, "Container": a command is run from the host.
-    let (init, add) = if state.server.container {
-        (
-            "docker compose exec wgrest wgrest init",
-            "docker compose exec wgrest wgrest device add phone",
-        )
-    } else {
-        ("wgrest init", "wgrest device add phone")
-    };
+    let container = state.server.container;
+    let init = words::command(container, "init");
+    let add = words::command(container, "device add phone");
     if state.server.address.is_none() {
         shell.say("Or without a browser, with your server's address in the first line:")?;
         shell.say(words::give_address(state.server.container))?;

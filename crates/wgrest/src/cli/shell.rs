@@ -249,9 +249,9 @@ impl<'a> Shell<'a> {
             }
             return match reply.reply {
                 Answer::Error(mut problem) => {
-                    // The command to give an address is another one from the host of a container.
+                    // The commands of these sentences are other ones from the host of a container.
                     if !of_state
-                        && problem.code == Code::AddressNeeded
+                        && matches!(problem.code, Code::AddressNeeded | Code::NoNetwork)
                         && self.state().is_ok_and(|s| s.server.container)
                     {
                         problem
@@ -295,8 +295,10 @@ impl<'a> Shell<'a> {
             self.say(words::sentence(fault.code, &fault.values))?;
         }
         if let Some(confirm) = written.confirm {
+            let container = self.state().is_ok_and(|s| s.server.container);
             self.say(format_args!(
-                "Not saved yet. Run `wgrest confirm` before {}, or the old settings come back.",
+                "Not saved yet. Run `{}` before {}, or the old settings come back.",
+                words::command(container, "confirm"),
                 words::time(confirm.until)
             ))?;
         }

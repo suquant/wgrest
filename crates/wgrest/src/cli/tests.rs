@@ -259,6 +259,34 @@ fn a_refusal_for_no_address_names_the_command_of_a_container() {
     );
 }
 
+// A container's host has no `wgrest`: what is offered there is typed as `docker compose exec`.
+#[test]
+fn a_container_is_offered_only_commands_of_its_host() {
+    let fake = fake("host-commands", &[], |json| {
+        no_networks(json);
+        json["state"]["server"]["address"] = "192.0.2.10".into();
+        json["state"]["server"]["container"] = true.into();
+    });
+    let mut damaged = empty_server();
+    damaged.damaged = vec!["wg0".to_owned()];
+    let mut said_all = vec![
+        refused(&fake, "device add phone --link"),
+        said(&fake, "device"),
+        initialised(&fake, &Default::default(), &damaged),
+        initialised(&fake, &Default::default(), &taken_over_here()),
+    ];
+    let mut unreadable = empty_server();
+    unreadable.others = vec!["wg0".to_owned()];
+    said_all.push(initialised(&fake, &Default::default(), &unreadable));
+    for out in said_all {
+        let host = out.replace("docker compose exec wgrest wgrest ", "");
+        assert_ne!(host, out, "no command in: {out}");
+        for verb in ["apply", "confirm", "device", "init", "network"] {
+            assert!(!host.contains(&format!("wgrest {verb}")), "{out}");
+        }
+    }
+}
+
 #[test]
 fn where_no_address_is_known_the_shell_says_how_to_give_one() {
     let text = words::sentence(Code::AddressNeeded, &Default::default());

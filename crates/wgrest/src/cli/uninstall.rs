@@ -399,9 +399,16 @@ pub fn run(shell: &mut Shell, rest: &[String]) -> Done {
         .peek()
         .map_err(|e| Fail::from(e.code()))?;
     if let [name, ..] = edited(&loaded.raw).as_slice() {
+        // In a container both are asked of the keeper, which was stopped for this.
+        let start = if container {
+            "docker compose start, then "
+        } else {
+            ""
+        };
+        let apply = words::command(container, &format!("apply {name}"));
         return Err(said(format!(
             "The file of {name} was changed outside wgrest, and what is in it would run from now \
-             on. First run: wgrest apply {name}, or wgrest apply {name} --undo. Nothing was removed."
+             on. First run: {start}{apply}, or {apply} --undo. Nothing was removed."
         )));
     }
     let state = loaded.state;

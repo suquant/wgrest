@@ -156,9 +156,9 @@ fn adopt(shell: &mut Shell, name: IfName) -> Done {
     if looked_after(shell, &name)? {
         shell.say(format_args!("wgrest already looks after {name}."))?;
         if found(shell, name.clone()).is_ok() {
-            shell.say(format_args!(
-                "Its file was changed outside: `wgrest apply {name}`"
-            ))?;
+            let container = shell.state()?.server.container;
+            let apply = words::command(container, &format!("apply {name}"));
+            shell.say(format_args!("Its file was changed outside: `{apply}`"))?;
         }
         return Ok(());
     }
@@ -207,13 +207,18 @@ pub fn apply(shell: &mut Shell, rest: &[String]) -> Done {
             if files.is_empty() {
                 return shell.say("Nothing was changed outside wgrest.");
             }
+            let container = shell.state()?.server.container;
             for file in &files {
-                let what = if file.ours {
-                    "changed outside: `wgrest apply`"
+                let (what, args) = if file.ours {
+                    ("changed outside", "apply")
                 } else {
-                    "found on this server: `wgrest network adopt`"
+                    ("found on this server", "network adopt")
                 };
-                shell.say(format_args!("{}  {what} {}", file.file, file.file))?;
+                let command = words::command(container, args);
+                shell.say(format_args!(
+                    "{}  {what}: `{command}` {}",
+                    file.file, file.file
+                ))?;
                 edits(shell, file)?;
             }
             Ok(())

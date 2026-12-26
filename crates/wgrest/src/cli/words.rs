@@ -39,8 +39,21 @@ pub fn clean(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).collect()
 }
 
-/// The command that gives the server its address, as it is typed; in a container from the host
-/// (docs/install.md, "Container").
+/// A command as it is typed; in a container from the host (docs/install.md, "Container").
+pub fn typed(container: bool, command: &str) -> String {
+    if container {
+        format!("docker compose exec wgrest {command}")
+    } else {
+        command.to_owned()
+    }
+}
+
+/// A command of wgrest as it is typed; `args` is what follows its name.
+pub fn command(container: bool, args: &str) -> String {
+    typed(container, &format!("wgrest {args}"))
+}
+
+/// The command that gives the server its address: the variable goes to where it runs.
 pub fn give_address(container: bool) -> &'static str {
     if container {
         "docker compose exec -e WGREST_ADDRESS=vpn.example.net wgrest wgrest init"
@@ -69,7 +82,10 @@ pub fn sentence(code: Code, values: &Values) -> String {
         out.push_str(give_address(values.contains_key("container")));
     }
     if code == Code::NoNetwork {
-        out.push_str(" Run: wgrest network add, or wgrest network adopt <name>");
+        let container = values.contains_key("container");
+        let add = command(container, "network add");
+        let adopt = command(container, "network adopt <name>");
+        out.push_str(&format!(" Run: {add}, or {adopt}"));
     }
     out
 }
