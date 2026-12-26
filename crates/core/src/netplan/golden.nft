@@ -1,0 +1,45 @@
+table inet wgrest
+delete table inet wgrest
+table inet wgrest {
+  set lan4 { type ipv4_addr; flags interval; elements = { 10.86.12.0/24, 192.168.1.0/24 }; }; set lan6 { type ipv6_addr; flags interval; elements = { fd4c:91e2:77a0::/64 }; }
+  set inside4 { type ipv4_addr; flags interval; elements = { 10.86.12.0/24 }; }; set inside6 { type ipv6_addr; flags interval; elements = { fd4c:91e2:77a0::/64 }; }
+  set known4 { type ipv4_addr; flags interval; elements = { 10.86.12.2, 10.86.12.3, 10.86.12.4 }; }; set known6 { type ipv6_addr; flags interval; elements = { fd4c:91e2:77a0::2, fd4c:91e2:77a0::3, fd4c:91e2:77a0::4 }; }
+  set exits { type ifname; elements = { "wgx7101", "fvpn0" }; }
+  set direct4 { type ipv4_addr; flags interval; elements = { 10.86.12.2 }; }; set direct6 { type ipv6_addr; flags interval; elements = { fd4c:91e2:77a0::2 }; }
+  set pass4 { type ipv4_addr . ifname; flags interval; elements = { 10.86.12.3 . "wgx7101", 10.86.12.4 . "fvpn0" }; }; set pass6 { type ipv6_addr . ifname; flags interval; elements = { fd4c:91e2:77a0::3 . "wgx7101", fd4c:91e2:77a0::4 . "fvpn0" }; }
+  set asks4 { type ipv4_addr . ipv4_addr; flags interval; elements = { 10.86.12.3 . 10.64.0.1, 10.86.12.4 . 100.64.0.53 }; }
+  map dns4 { type ipv4_addr : ipv4_addr; flags interval; elements = { 10.86.12.2 : 9.9.9.9, 10.86.12.3 : 10.64.0.1, 10.86.12.4 : 100.64.0.53 }; }
+  chain guard { type filter hook forward priority -10; policy accept;                                  # lock two
+    iifname "wg0" ip saddr != @known4 counter drop
+    iifname "wg0" ip6 saddr != @known6 ip6 saddr != fe80::/10 counter drop
+    iifname "wg0" ip daddr 169.254.0.0/16 counter drop                                                 # the cloud's metadata service
+    iifname "wg0" ip6 daddr fd00:ec2::254 counter drop
+    iifname @exits ct state != { established, related } counter drop
+    iifname @exits oifname != "wg0" counter drop                                                       # a network that is gone leaves its addresses to the uplink
+    iifname "eth0" oifname "wg0" ct state != { established, related } ct status & dnat == 0 counter drop# the uplink's network opens nothing
+    iifname "wg0" ip saddr . ip daddr @asks4 ip saddr . oifname != @pass4 counter drop                 # an exit's resolver, only through that exit
+    iifname "wg0" ip daddr != @lan4 ip saddr != @direct4 ip saddr . oifname != @pass4 counter drop     # who is in neither set is blocked
+    iifname "wg0" ip6 daddr != @lan6 ip6 saddr != @direct6 ip6 saddr . oifname != @pass6 counter drop; }
+  chain clamp { type filter hook forward priority -150; policy accept;
+    oifname { "wg0", "wgx7101", "fvpn0" } tcp flags & (syn | rst) == syn tcp option maxseg size set rt mtu; }
+  chain dns { type nat hook prerouting priority -110; policy accept;
+    iifname "wg0" ip daddr 10.86.12.1 meta l4proto { tcp, udp } th dport 53 dnat ip to ip saddr map @dns4; }
+  chain nat { type nat hook postrouting priority 90; policy accept;
+    ip saddr @inside4 oifname != "wg0" counter masquerade
+    ip6 saddr @inside6 oifname != "wg0" counter masquerade; }
+  chain arrived { type filter hook input priority -10; policy accept;
+    iifname "wg0" ip saddr != @known4 counter drop
+    iifname "wg0" ip6 saddr != @known6 ip6 saddr != fe80::/10 counter drop
+    iifname "wg0" ip saddr { 10.86.12.3, 10.86.12.4 } ip daddr 10.86.12.1 meta l4proto { tcp, udp } th dport 53 ct status & dnat == 0 counter reject# not to a resolver of the server's own
+    udp dport 51820 counter                                                                            # for the check
+    iifname @exits ct state != { established, related } counter drop
+    iifname != { "lo", "wg0" } ip daddr 10.86.12.1 tcp dport 443 counter drop
+    iifname != { "lo", "wg0" } ip6 daddr fd4c:91e2:77a0::1 tcp dport 443 counter drop; }
+  chain said { type filter hook output priority -10; policy accept;                                    # an error about an exit's answer names a device's peer
+    ct reply ip daddr 10.64.99.2 oifname != @exits counter drop
+    ct reply ip6 daddr fc00:bbbb::2 oifname != @exits counter drop
+  }
+  chain web { type filter hook output priority -10; policy accept;                                     # 990 is the user wgrest
+    meta skuid 990 ip daddr 169.254.0.0/16 tcp dport != 53 counter drop
+    meta skuid 990 ip6 daddr fd00:ec2::254 counter drop; }
+}

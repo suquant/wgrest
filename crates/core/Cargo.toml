@@ -1,0 +1,26 @@
+[package]
+name = "wgrest-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Derives the schemas that api/openapi.json is made from. Never in a release.
+openapi = ["dep:utoipa"]
+
+[dependencies]
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+utoipa = { workspace = true, optional = true }
+x25519-dalek.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
