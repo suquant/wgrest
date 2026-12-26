@@ -303,7 +303,8 @@ fn remove(shell: &mut Shell, state: &State, plan: &Plan, systemd: bool) -> Done 
     if net::clean().is_err() {
         shell.say("Not all rules could be removed; `nft list ruleset` shows what is left.")?;
     }
-    for (name, runs) in &plan.wg_quick {
+    // A container has no units: its files stay in the volume.
+    for (name, runs) in plan.wg_quick.iter().filter(|_| systemd) {
         let unit = format!("wg-quick@{name}.service");
         // Still `active` from before the file was taken over, so a start would do nothing.
         if supervise::wg_quick(name, true).is_err()
@@ -317,8 +318,9 @@ fn remove(shell: &mut Shell, state: &State, plan: &Plan, systemd: bool) -> Done 
     // Those that were switched on after an earlier uninstall, and are still `active` from then.
     let by_hand = plan.by_hand.iter().filter(|name| {
         let unit = format!("wg-quick@{name}.service");
-        !run_host("systemctl", &["is-enabled", "--quiet", &unit])
-            || !run_host("systemctl", &["restart", &unit])
+        systemd
+            && (!run_host("systemctl", &["is-enabled", "--quiet", &unit])
+                || !run_host("systemctl", &["restart", &unit]))
     });
     let by_hand: Vec<_> = by_hand.collect();
     if systemd {
@@ -331,6 +333,22 @@ fn remove(shell: &mut Shell, state: &State, plan: &Plan, systemd: bool) -> Done 
         ))?;
     }
     shell.say("Forwarding stays on until the next reboot.")
+}
+
+/// Why a file with an edit that nobody took over stops the uninstall, and what to do.
+fn changed_outside(name: &str, container: bool) -> String {
+    let first = if container {
+        // The keeper was stopped for this, and takes the edit over when it starts.
+        "To keep the change: docker compose start, then stop it and run this again. If not, put \
+         the file right first."
+            .to_owned()
+    } else {
+        format!("First run: wgrest apply {name}, or wgrest apply {name} --undo.")
+    };
+    format!(
+        "The file of {name} was changed outside wgrest, and what is in it would run from now on. \
+         {first} Nothing was removed."
+    )
 }
 
 /// The units, the data, the user and the program that the installer made. The program goes last,
@@ -399,17 +417,7 @@ pub fn run(shell: &mut Shell, rest: &[String]) -> Done {
         .peek()
         .map_err(|e| Fail::from(e.code()))?;
     if let [name, ..] = edited(&loaded.raw).as_slice() {
-        // In a container both are asked of the keeper, which was stopped for this.
-        let start = if container {
-            "docker compose start, then "
-        } else {
-            ""
-        };
-        let apply = words::command(container, &format!("apply {name}"));
-        return Err(said(format!(
-            "The file of {name} was changed outside wgrest, and what is in it would run from now \
-             on. First run: {start}{apply}, or {apply} --undo. Nothing was removed."
-        )));
+        return Err(said(changed_outside(name, container)));
     }
     let state = loaded.state;
     let direct = args.has("--exits-to-direct");

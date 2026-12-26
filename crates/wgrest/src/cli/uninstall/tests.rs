@@ -3,7 +3,7 @@
 use wgrest_core::conf;
 use wgrest_core::model::{Bundle, BundleFile, Secret, State, WhenDown};
 
-use super::{lost, plan};
+use super::{changed_outside, lost, plan};
 
 fn key(n: u8) -> String {
     wgrest_core::tunnel::base64_key(&[n; 32])
@@ -130,4 +130,14 @@ fn devices_with_an_end_date_that_nothing_will_keep_are_named() {
     }
     // The paused one stays out by its file.
     assert_eq!(plan(&state, false).ends, ["plain", "away"]);
+}
+
+#[test]
+fn a_change_from_outside_is_undone_by_a_command_only_where_one_can() {
+    let server = changed_outside("wg0", false);
+    assert!(server.contains("wgrest apply wg0 --undo"), "{server}");
+    // The start of the container takes the edit over, and then there is nothing to undo.
+    let container = changed_outside("wg0", true);
+    assert!(!container.contains("--undo"), "{container}");
+    assert!(container.contains("docker compose start"), "{container}");
 }
