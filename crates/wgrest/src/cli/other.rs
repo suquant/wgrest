@@ -236,21 +236,30 @@ pub fn setup_link(shell: &mut Shell, rest: &[String]) -> Done {
 }
 
 /// The first device from the shell. `device add` refuses without a network or an address;
-/// `init` gives both, or says how to.
+/// `init` gives both, or says how to. Where there are devices it is not offered: it is not a first
+/// one, and its name may be taken.
 fn without_a_browser(shell: &mut Shell, state: &StateDoc) -> Done {
     let container = state.server.container;
-    let init = words::command(container, "init");
-    let add = words::command(container, "device add phone");
+    let first = state
+        .devices
+        .is_empty()
+        .then(|| words::command(container, "device add phone"));
     if state.server.address.is_none() {
         shell.say("Or without a browser, with your server's address in the first line:")?;
-        shell.say(words::give_address(state.server.container))?;
+        shell.say(words::give_address(container))?;
     } else if state.networks.is_empty() {
         shell.say("Or without a browser:")?;
-        shell.say(init)?;
+        shell.say(words::command(container, "init"))?;
     } else {
-        return shell.say(format_args!("Or without a browser: {add}"));
+        return match first {
+            Some(add) => shell.say(format_args!("Or without a browser: {add}")),
+            None => Ok(()),
+        };
     }
-    shell.say(add)
+    match first {
+        Some(add) => shell.say(add),
+        None => Ok(()),
+    }
 }
 
 /// What this build would change on the running engines; `upgrade` asks it of a new one.

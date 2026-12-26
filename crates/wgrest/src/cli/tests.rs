@@ -207,12 +207,22 @@ fn init_takes_the_public_address_of_the_server_itself() {
 #[test]
 fn a_setup_link_offers_only_what_works() {
     let link = |name, state| said(&fake(name, &[], state), "setup-link");
-    let host = link("offer-host", |_| {});
+    // With devices there already, a name for one more could be taken.
+    let used = link("offer-used", |json| {
+        json["state"]["devices"][0]["name"] = "phone".into();
+    });
+    assert!(!used.contains("without a browser"), "{used}");
+    let adopted = link("offer-used-no-address", |json| {
+        json["state"]["server"]["address"] = serde_json::Value::Null;
+    });
+    assert!(adopted.ends_with("wgrest init\n"), "{adopted}");
+    let host = link("offer-host", no_devices);
     assert!(
         host.ends_with("Or without a browser: wgrest device add phone\n"),
         "{host}"
     );
     let unknown = link("offer-unknown", |json| {
+        no_devices(json);
         json["state"]["server"]["address"] = serde_json::Value::Null;
     });
     assert!(
@@ -222,6 +232,7 @@ fn a_setup_link_offers_only_what_works() {
         "{unknown}"
     );
     let contained = link("offer-container", |json| {
+        no_devices(json);
         json["state"]["server"]["address"] = serde_json::Value::Null;
         json["state"]["server"]["container"] = true.into();
     });
@@ -239,6 +250,10 @@ fn a_setup_link_offers_only_what_works() {
         bare.ends_with("Or without a browser:\nwgrest init\nwgrest device add phone\n"),
         "{bare}"
     );
+}
+
+fn no_devices(json: &mut serde_json::Value) {
+    json["state"]["devices"] = serde_json::json!([]);
 }
 
 fn no_networks_but_an_admin(json: &mut serde_json::Value) {
