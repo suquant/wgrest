@@ -16,8 +16,10 @@ use super::shell::{in_unit, Args, Done, Fail, Shell};
 mod manifest;
 
 pub const USAGE: &str = "wgrest upgrade [--from <folder>]";
-/// Where the latest release lies; `install.sh` has the same address.
-const RELEASE: &str = "https://github.com/suquant/wgrest/releases/latest/download";
+/// Where the releases lie.
+const RELEASES: &str = "https://github.com/suquant/wgrest/releases";
+/// The folder of the latest one.
+const LATEST: &str = "latest/download";
 const LIB: &str = "/usr/local/lib/wgrest";
 const UNITS: &str = "/etc/systemd/system";
 const LIST: &str = "release.json";
@@ -62,8 +64,19 @@ fn accept(
     Ok(Taken { release, archive })
 }
 
-/// One file of the release: from the folder, or from where releases lie.
-fn file(from: Option<&str>, name: &str, most: u64) -> Result<Vec<u8>, Fail> {
+/// The folder of the version that a list names. For a minute after a release GitHub can lead
+/// `latest` to the old version for one file and to the new one for the next, so only the list is
+/// taken from there. Nothing has checked the list yet: only digits and dots get into an address.
+fn beside(list: &[u8]) -> String {
+    let list: serde_json::Value = serde_json::from_slice(list).unwrap_or_default();
+    match list.get("version").and_then(serde_json::Value::as_str) {
+        Some(v) if v.bytes().all(|b| b.is_ascii_digit() || b == b'.') => format!("download/v{v}"),
+        _ => LATEST.to_owned(),
+    }
+}
+
+/// One file of a release: from the folder, or from `at` where releases lie.
+fn file(from: Option<&str>, at: &str, name: &str, most: u64) -> Result<Vec<u8>, Fail> {
     if let Some(folder) = from {
         let path = Path::new(folder).join(name);
         if fs::metadata(&path)?.len() > most {
@@ -71,7 +84,7 @@ fn file(from: Option<&str>, name: &str, most: u64) -> Result<Vec<u8>, Fail> {
         }
         return Ok(fs::read(path)?);
     }
-    wgrest_web::fetch::download(&format!("{RELEASE}/{name}"), most as usize)
+    wgrest_web::fetch::download(&format!("{RELEASES}/{at}/{name}"), most as usize)
         .map_err(|why| said(format!("The download of {name} failed: {why}.")))
 }
 
@@ -106,8 +119,9 @@ fn check_state(binary: &Path) -> Result<Vec<u8>, Fail> {
 
 /// Downloads, checks and unpacks the release; gives its version.
 fn stage(shell: &mut Shell, from: Option<&str>) -> Result<String, Fail> {
-    let list = file(from, LIST, 65536)?;
-    let signature = file(from, SIGNATURE, 4096)?;
+    let list = file(from, LATEST, LIST, 65536)?;
+    let at = beside(&list);
+    let signature = file(from, &at, SIGNATURE, 4096)?;
     let keys: Vec<_> = [manifest::PRESENT, manifest::NEXT]
         .iter()
         .filter_map(|k| manifest::public_key(k))
@@ -116,7 +130,7 @@ fn stage(shell: &mut Shell, from: Option<&str>) -> Result<String, Fail> {
     let version = taken.release.version.clone();
     shell.say(format_args!("wgrest {version} is out; downloading it."))?;
     // `check` holds the size of the list against what comes.
-    let bytes = file(from, &taken.archive, MOST_BYTES)?;
+    let bytes = file(from, &at, &taken.archive, MOST_BYTES)?;
     taken
         .release
         .check(&taken.archive, &bytes)

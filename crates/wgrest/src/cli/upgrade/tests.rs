@@ -3,7 +3,7 @@
 use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 
-use super::{accept, manifest, place};
+use super::{accept, beside, manifest, place};
 
 fn pair() -> Ed25519KeyPair {
     let document = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
@@ -52,6 +52,16 @@ fn a_newer_release_of_a_release_key_is_taken() {
     assert_eq!(taken.release.version, "3.0.1");
     taken.release.check(&taken.archive, ARCHIVE).unwrap();
     assert!(taken.release.check(&taken.archive, b"the archivE").is_err());
+}
+
+#[test]
+fn the_other_files_come_from_the_version_of_the_list() {
+    assert_eq!(beside(list(3_000_001).as_bytes()), "download/v3.0.1");
+    for odd in ["3.0.1/../../x", "3.0.1?a", "latest", "3.0.1 "] {
+        let list = format!("{{\"version\": \"{odd}\"}}");
+        assert_eq!(beside(list.as_bytes()), "latest/download", "{odd}");
+    }
+    assert_eq!(beside(b"no list"), "latest/download");
 }
 
 #[test]
