@@ -198,7 +198,7 @@ pub fn setup_link(shell: &mut Shell, rest: &[String]) -> Done {
         return Err(Fail::Usage(LINK_USAGE));
     }
     let admin = args.read("--admin")?;
-    // The general sentence of this code speaks of a device.
+    // The general sentence of this code does not say what was not found.
     let named = admin.is_some();
     let written = match shell.write(Do::AdminLink(admin)) {
         Err(Fail::Said(text))

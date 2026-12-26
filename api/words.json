@@ -63,7 +63,7 @@
  "no_packets": "No packet has reached this server's port.",
  "no_public_address": "This server has no address that others can reach.",
  "not_applied": "The server refused this at the step {step}. The old settings are back.",
- "not_found": "This device does not exist any more. Somebody may have removed it.",
+ "not_found": "There is nothing of that name here. Somebody may have removed it.",
  "not_possible_here": "This server's firewall cannot do it.",
  "not_ready": "This is not available yet.",
  "package_owns_routing": "ForestVPN is not available on this router yet.",

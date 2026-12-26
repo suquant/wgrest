@@ -146,8 +146,22 @@ fn found(shell: &mut Shell, name: IfName) -> Result<Box<FoundDoc>, Fail> {
     }
 }
 
+fn looked_after(shell: &mut Shell, name: &IfName) -> Result<bool, Fail> {
+    Ok(shell.state()?.networks.iter().any(|n| &n.name == name))
+}
+
 /// Looks after a file that was found; its commands are shown and never run.
 fn adopt(shell: &mut Shell, name: IfName) -> Done {
+    // What is asked for is so already, as with a start of what runs.
+    if looked_after(shell, &name)? {
+        shell.say(format_args!("wgrest already looks after {name}."))?;
+        if found(shell, name.clone()).is_ok() {
+            shell.say(format_args!(
+                "Its file was changed outside: `wgrest apply {name}`"
+            ))?;
+        }
+        return Ok(());
+    }
     let file = found(shell, name.clone())?;
     for command in &file.commands {
         shell.say(format_args!("Kept, never run: {}", words::clean(command)))?;
@@ -206,7 +220,13 @@ pub fn apply(shell: &mut Shell, rest: &[String]) -> Done {
         }
         [name] => {
             let name: IfName = name.parse()?;
-            let file = found(shell, name.clone())?;
+            let file = match found(shell, name.clone()) {
+                // A network with nothing found has the file that was accepted.
+                Err(_) if looked_after(shell, &name)? => {
+                    return shell.say("Nothing was changed outside wgrest.");
+                }
+                file => file?,
+            };
             edits(shell, &file)?;
             // A deleted file has no text to have seen.
             let seen = file.seen.ok_or(Code::ChangedOnDisk)?;

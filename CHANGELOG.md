@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- `wgrest network adopt` for a network that wgrest already looks after says so instead of failing; `apply` for one with no change outside says that too.
+- The sentence for something that is not there no longer speaks of a device when it is a network, an exit, an admin or a token.
+
 ## [3.0.0] - 2026-12-26
 
 ### BREAKING CHANGES

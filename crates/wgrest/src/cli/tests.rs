@@ -102,7 +102,7 @@ fn a_device_goes_in_is_paused_and_goes_out() {
     assert!(link.contains("https://vpn.example.net/setup#"), "{link}");
     said(&fake, "device remove tablet");
     assert!(!said(&fake, "device").contains("tablet"));
-    assert!(refused(&fake, "device show tablet").contains("does not exist"));
+    assert!(refused(&fake, "device show tablet").contains("nothing of that name"));
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn a_device_is_added_on_an_exit_by_its_name() {
     said(&fake, &format!("exit add home {}", file.display()));
     said(&fake, "device add tablet --exit home");
     let not_one = refused(&fake, "device add radio --exit nowhere");
-    assert!(not_one.contains("does not exist"), "{not_one}");
+    assert!(not_one.contains("nothing of that name"), "{not_one}");
 }
 
 #[test]
@@ -595,4 +595,20 @@ fn a_port_that_only_a_nat_rule_holds_is_taken() {
     let held: Vec<u16> = init::nat_ports(rules).collect();
     let wanted = [51820, 51830, 51840, 51841, 51821, 51850, 51860, 51861];
     assert_eq!(held, wanted);
+}
+
+#[test]
+fn a_network_that_is_looked_after_already_or_is_not_there() {
+    let fake = fake("adopt", &[], |_| {});
+    let again = said(&fake, "network adopt wg0");
+    assert!(again.contains("already looks after wg0"), "{again}");
+    assert!(said(&fake, "apply wg0").contains("Nothing was changed"));
+    for line in [
+        "network adopt wg9",
+        "apply wg9",
+        "network set wg9 --port 4000",
+    ] {
+        let said = refused(&fake, line);
+        assert!(!said.contains("device"), "{line}: {said}");
+    }
 }
