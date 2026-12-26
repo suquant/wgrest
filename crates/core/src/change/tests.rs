@@ -7,6 +7,7 @@ use crate::model::*;
 use crate::tunnel::{IpNet, Now, PublicKey};
 use crate::wire::{ClientKind, Ctx, EditKind, ForestVpnCtx, LinkFact, RouteFact, WayIn, KEY_GAP};
 
+mod ranges;
 mod refusals;
 mod risk;
 mod writes;

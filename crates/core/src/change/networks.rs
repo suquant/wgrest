@@ -1,11 +1,12 @@
 //! The changes of networks.
 
+use std::collections::BTreeSet;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use super::{etag, refuse, refuse_with, trimmed, Tagged};
 use crate::code::Code;
 use crate::model::{
-    EngineKind, Etag, IfName, Network, NetworkEdit, NewNetwork, Refusal, StartedBy, State,
+    Device, EngineKind, Etag, IfName, Network, NetworkEdit, NewNetwork, Refusal, StartedBy, State,
 };
 use crate::tunnel::{IpNet, SecretKey};
 use crate::wire::Ctx;
@@ -76,14 +77,24 @@ fn mtu_valid(mtu: Option<u16>) -> Done {
     Ok(())
 }
 
+/// A single address among a device's ranges, while it has none of its own: its address,
+/// written where the network's range did not hold it.
+fn outside(device: &Device, range: &IpNet) -> bool {
+    device.address4.is_none() && range.addr().is_ipv4() && range.prefix() == 32
+}
+
 /// Whether a range is free for the network `name`: no other network, no site and nothing
 /// else on the machine has a part of it.
 fn range_free(state: &State, range: IpNet, name: &IfName, ctx: &Ctx) -> Done {
     let networks = state.networks.iter().filter(|n| &n.name != name);
-    let sites = state.networks.iter().flat_map(|n| &n.devices);
-    let ours = networks
-        .map(|n| n.address4)
-        .chain(sites.flat_map(|d| d.site_lan.iter().copied()));
+    // Its own devices' addresses are not in the way of a network's own range.
+    let sites = state.networks.iter().flat_map(|n| {
+        n.devices.iter().flat_map(move |d| {
+            let lans = d.site_lan.iter().copied();
+            lans.filter(move |lan| &n.name != name || !outside(d, lan))
+        })
+    });
+    let ours = networks.map(|n| n.address4).chain(sites);
     let links = ctx.facts.links.iter().filter(|l| l.name != name.as_str());
     let routes = ctx
         .facts
@@ -216,17 +227,54 @@ fn renumber(net: &mut Network, range: IpNet) -> Done {
             .filter(|&host| host > 0 && u64::from(host) < last)
             .and_then(|host| start.checked_add(host))
     };
+    let host = |a: u32| a > start && u64::from(a - start) < last;
     let server = match net.address4.addr() {
+        // A single address has no number in its range to take along: it stays where it can.
+        IpAddr::V4(a) if net.address4.prefix() == 32 && host(a.into()) => a.into(),
         IpAddr::V4(a) => moved(u32::from(a)).unwrap_or(first),
         IpAddr::V6(_) => first,
     };
+    let full = || refuse_with(Code::RangeFull, "range", "range", range.to_string());
+    let clash = || refuse_with(Code::RangeClash, "range", "range", range.to_string());
+    let takes_in =
+        |d: &Device, lan: &IpNet| outside(d, lan) && range.network().contains(lan.addr());
+    // Too small: not a number for the server and one for every device.
+    let devices = net.devices.iter();
+    let wanted = devices
+        .filter(|d| d.address4.is_some() || d.site_lan.iter().any(|lan| takes_in(d, lan)))
+        .count();
+    if wanted as u64 >= last - 1 {
+        return Err(full());
+    }
+    let mut taken = BTreeSet::from([server]);
     for device in &mut net.devices {
         let Some(a) = device.address4 else { continue };
-        let full = || refuse_with(Code::RangeFull, "range", "range", range.to_string());
-        let new = moved(u32::from(a))
-            .filter(|&new| new != server)
-            .ok_or_else(full)?;
+        let a = u32::from(a);
+        // A number past the end does not fit; the first, the last or a taken one collides.
+        if u64::from(a.saturating_sub(old)) > last {
+            return Err(full());
+        }
+        let new = moved(a)
+            .filter(|&new| taken.insert(new))
+            .ok_or_else(clash)?;
         device.address4 = Some(Ipv4Addr::from(new));
+    }
+    // What the new range holds is an address of it, as the file will read from now on.
+    for device in &mut net.devices {
+        let found = device.site_lan.iter().position(|lan| takes_in(device, lan));
+        let Some(at) = found else { continue };
+        let IpAddr::V4(a) = device.site_lan.remove(at).addr() else {
+            continue;
+        };
+        if !host(a.into()) || !taken.insert(a.into()) {
+            return Err(clash());
+        }
+        device.address4 = Some(a);
+    }
+    // Only one address of a device was taken in: nothing else behind one may lie in the range.
+    let mut lans = net.devices.iter().flat_map(|d| &d.site_lan);
+    if lans.any(|lan| lan.overlaps(&range.network())) {
+        return Err(clash());
     }
     net.address4 = v4(server, range.prefix())?;
     Ok(())
