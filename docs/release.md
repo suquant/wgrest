@@ -60,8 +60,13 @@ one is lost or given away.
    ```
    mkdir -p image/amd64 && cp packaging/image/* image/amd64/
    tar -xzf dist/wgrest-<version>-linux-x86_64.tar.gz -C image/amd64 --strip-components=1 wgrest-<version>-linux-x86_64/wgrest
-   docker buildx build --platform linux/amd64 -t ghcr.io/suquant/wgrest:<version>-amd64 --push image/amd64
+   touch image/amd64/wgrest
+   docker buildx build --no-cache --pull --platform linux/amd64 -t ghcr.io/suquant/wgrest:<version>-amd64 --push image/amd64
+   docker run --rm --platform linux/amd64 --entrypoint sha256sum ghcr.io/suquant/wgrest:<version>-amd64 /usr/local/bin/wgrest
+   sha256sum dist/bin/wgrest-linux-x86_64
    ```
+   The last two lines must name the same hash. `touch` is needed: the programs of two builds have the
+   same size and the same date, and then the builder takes the old one from its cache.
    Then give the three one name:
    `docker buildx imagetools create -t ghcr.io/suquant/wgrest:<version> -t ghcr.io/suquant/wgrest:3 ghcr.io/suquant/wgrest:<version>-amd64 ghcr.io/suquant/wgrest:<version>-arm64 ghcr.io/suquant/wgrest:<version>-armv7`
 10. The feed for OpenWrt, from the published release: `gh workflow run demo.yml`. It lies on the page
