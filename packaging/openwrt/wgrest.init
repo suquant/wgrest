@@ -1,0 +1,28 @@
+#!/bin/sh /etc/rc.common
+# The keeper of wgrest. It starts the web part itself, and the engines it needs through procd.
+
+USE_PROCD=1
+# Before the firewall (19) and the network (20): at boot the locks stand before an interface does,
+# and a change that nobody kept is taken back first.
+START=18
+STOP=10
+
+start_service() {
+	# The user that the web part runs as. Made here, not by the package alone, so that an image
+	# built with the package has it too.
+	group_exists wgrest || group_add_next wgrest >/dev/null
+	user_exists wgrest || user_add wgrest "" "$(sed -n 's/^wgrest:[^:]*:\([0-9]*\):.*/\1/p' /etc/group)" wgrest /var/run/wgrest /bin/false
+
+	# LuCI holds 80 and 443, so a new router's dashboard listens on 8080. Devices ask the
+	# router's own resolver, which knows the names of the LAN.
+	[ -e /etc/config/wgrest ] ||
+		(umask 077; printf "config server\n\toption wgrest_listen '[::]:8080'\n\toption wgrest_dns 'server'\n" >/etc/config/wgrest)
+
+	procd_open_instance
+	procd_set_param command /usr/bin/wgrest keep
+	# It is never given up.
+	procd_set_param respawn 3600 5 0
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}

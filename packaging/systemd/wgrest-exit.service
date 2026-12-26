@@ -1,0 +1,41 @@
+# Started only by wgrest, after its locks stand: there is no [Install] section on purpose.
+# wgrest writes the command into a drop-in under /run/systemd/system.
+[Unit]
+Description=wgrest: the ForestVPN exit and app devices
+# It never gives up.
+StartLimitIntervalSec=0
+
+[Service]
+# Replaced by wgrest's drop-in; without a command systemd calls the unit broken each time it
+# is asked about, two lines in the log every few seconds.
+ExecStart=/bin/false
+Restart=always
+RestartSec=1
+# Ignored where systemd does not know them.
+RestartSteps=5
+RestartMaxDelaySec=60
+# Then it is killed: wgrest waits no longer than 10 s for a stop.
+TimeoutStopSec=5
+RuntimeDirectory=forestvpn wgrest/fvpn
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+StateDirectory=wgrest/fvpn
+StateDirectoryMode=0700
+# ForestVPN's engine gets two capabilities and sees nothing of wgrest's but what is bound here.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictNamespaces=yes
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw
+InaccessiblePaths=-/etc/wireguard -/etc/wgrest -/run/dbus -/run/systemd/private
+# Or it would point the server's own name lookups at its resolver.
+InaccessiblePaths=-/run/systemd/resolve/io.systemd.Resolve -/run/systemd/resolve/io.systemd.Resolve.Monitor -/run/systemd/resolve/io.systemd.Resolve.Hook
+TemporaryFileSystem=/var/lib/wgrest /run/wgrest
+BindReadOnlyPaths=/var/lib/wgrest/engine
+BindPaths=/run/forestvpn /var/lib/wgrest/fvpn /run/wgrest/fvpn
+# The lock of the legacy iptables, which it may call.
+ExecStartPre=+/bin/sh -c 'umask 077; : >>/run/xtables.lock'
+ReadWritePaths=-/run/xtables.lock

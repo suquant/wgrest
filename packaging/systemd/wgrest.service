@@ -1,0 +1,24 @@
+[Unit]
+Description=wgrest: keeps the VPN working
+Documentation=https://github.com/suquant/wgrest
+After=network-pre.target
+Wants=network-pre.target
+# It never gives up.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+# The keeper says once in 10 s that it lives.
+WatchdogSec=60
+# Where SELinux enforces, a program under lib/ keeps systemd's own domain, which may not set up
+# WireGuard. Said again at every start, so that a relabelled disk is put right.
+ExecStartPre=-+/bin/sh -c 'test ! -e /sys/fs/selinux/enforce || chcon -R -t bin_t /usr/local/lib/wgrest/bin'
+ExecStart=/usr/local/bin/wgrest keep
+Restart=always
+RestartSec=1
+# Ignored where systemd does not know them.
+RestartSteps=5
+RestartMaxDelaySec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+# Brings the tunnels up also when wgrest.service is disabled or cannot start. It waits for
+# nothing; what comes later is met by the timer.
+[Unit]
+Description=wgrest: make the tunnels match the files, once
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Where SELinux enforces, a program under lib/ keeps systemd's own domain, which may not set up
+# WireGuard. Said again at every start, so that a relabelled disk is put right.
+ExecStartPre=-+/bin/sh -c 'test ! -e /sys/fs/selinux/enforce || chcon -R -t bin_t /usr/local/lib/wgrest/bin'
+ExecStart=/usr/local/bin/wgrest up
+
+[Install]
+WantedBy=multi-user.target

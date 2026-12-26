@@ -1,0 +1,19 @@
+#cloud-config
+# User data for a new server: wgrest is installed at the first boot of each machine, so each
+# makes its own keys.
+#
+# /etc/wgrest/host.conf is the hosting company's file. Each setting is a line "# Key = value"
+# under [Host]: Name, Logo, Support, FirewallHelp, Code, SecurityNotice, and
+# "# ExitsAndEngines = off". A file that cannot be read means exits and engines are off.
+write_files:
+  - path: /etc/wgrest/host.conf
+    permissions: "0644"
+    content: |
+      [Host]
+  - path: /etc/update-motd.d/99-wgrest
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      [ ! -x /usr/local/bin/wgrest ] || echo 'Your VPN is ready. Run `wgrest setup-link`'
+runcmd:
+  - curl -fsSL https://github.com/suquant/wgrest/releases/latest/download/install.sh | sh

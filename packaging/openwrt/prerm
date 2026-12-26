@@ -1,0 +1,14 @@
+#!/bin/sh
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+/etc/init.d/wgrest stop
+/etc/init.d/wgrest disable
+# An upgrade leaves the rest: the next keeper takes it.
+[ "$1" = upgrade ] && exit 0
+# The engines that the keeper gave to procd.
+for unit in $(ubus call service list | sed -n 's/^\t"\(wgrest-[^"]*\)": {$/\1/p'); do
+    ubus call service delete "{\"name\":\"$unit\"}"
+done
+# The locks, which nobody would change any more: a device added in LuCI would be shut out.
+nft delete table inet wgrest 2>/dev/null
+rm -rf /var/run/wgrest
+exit 0

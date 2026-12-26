@@ -1,0 +1,12 @@
+# The power was lost while an upgrade was on trial: the old program is still in prev/.
+[Unit]
+Description=wgrest: put back the program from before an unfinished upgrade
+ConditionPathExists=/usr/local/lib/wgrest/bin/prev/wgrest
+Before=wgrest.service wgrest-net.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/mv -f /usr/local/lib/wgrest/bin/prev/wgrest /usr/local/lib/wgrest/bin/wgrest
+
+[Install]
+WantedBy=multi-user.target
