@@ -134,8 +134,13 @@ fn an_engine_without_a_key_is_nothing_and_so_is_no_socket() {
     let (engine, got) = scripted("empty", "mtu=1420\nerrno=0\n\n".to_owned());
     assert_eq!(engine.read(&net()), Ok(None));
     got.join().unwrap();
-    // The listener is gone, its file is not.
-    assert_eq!(engine.read(&net()), Ok(None));
+    // The listener is gone, its file is not. A program that another test starts at this moment holds
+    // a copy of it until it runs.
+    let gone = |_| {
+        thread::sleep(Duration::from_millis(10));
+        engine.read(&net()) == Ok(None)
+    };
+    assert!((0..200).any(gone));
     assert_eq!(engine.read(&"wg9".parse().unwrap()), Ok(None));
     let fault = engine.send(&net(), &[Op::Port(1)]).unwrap_err();
     assert_eq!(
