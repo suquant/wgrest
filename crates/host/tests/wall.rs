@@ -156,9 +156,10 @@ fn a_new_password_from_a_login_that_has_ended_is_not_taken() {
         }
     }
     assert!(own.get("session").is_some(), "{own}");
-    // Done before the link was used it may still be taken; it does not last.
+    // Done before the link was used it may still be taken; it does not last. Looked at while the
+    // link is used, his password is right no more.
     assert!(
-        stolen == "done" || code(&stolen) == "login_needed",
+        stolen == "done" || ["login_needed", "login_wrong"].contains(&code(&stolen)),
         "{stolen}"
     );
     let reply = login(&mut keeper, "the-admins-own-password");
