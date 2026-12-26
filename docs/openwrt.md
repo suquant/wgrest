@@ -24,7 +24,7 @@ router.
 OpenWrt 24.10 (opkg):
 
 ```
-URL=https://github.com/suquant/wgrest/releases/latest/download
+URL=https://suquant.github.io/wgrest/feed
 for key in wgrest-usign.pub wgrest-usign-next.pub; do
     wget -q -O /tmp/$key $URL/$key &&
         cp /tmp/$key /etc/opkg/keys/$(head -n1 /tmp/$key | sed 's/.* //')
@@ -38,7 +38,7 @@ The second key is the one that takes over if the first is ever lost.
 OpenWrt 25.12 (apk):
 
 ```
-URL=https://github.com/suquant/wgrest/releases/latest/download
+URL=https://suquant.github.io/wgrest/feed
 wget -q -O /etc/apk/keys/wgrest-apk.pem $URL/wgrest-apk.pem
 echo "$URL/packages.adb" >/etc/apk/repositories.d/wgrest.list
 apk update && apk add wgrest
