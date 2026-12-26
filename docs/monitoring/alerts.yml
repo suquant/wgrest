@@ -1,0 +1,32 @@
+# Alert rules for Prometheus. They expect the scrape job "wgrest" of README.md.
+groups:
+  - name: wgrest
+    rules:
+      - alert: WgrestDown
+        expr: up{job="wgrest"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The server {{ $labels.instance }} does not answer."
+      - alert: WgrestExitNoAnswer
+        expr: wgrest_exit_open == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Exit {{ $labels.exit }} does not answer: its devices have no internet."
+      - alert: WgrestFault
+        expr: wgrest_fault_since_seconds > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Something is broken at step {{ $labels.step }}: {{ $labels.code }}."
+      - alert: WgrestStale
+        expr: time() - wgrest_live_timestamp_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The numbers of {{ $labels.instance }} are old."

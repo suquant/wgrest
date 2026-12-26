@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 372" width="410" height="372" font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif">
+<title>Container image to download</title>
+<rect x="4.5" y="4.5" width="401" height="363" rx="10" fill="#161b22" stroke="#2d3238"/>
+<text x="20" y="34" font-size="16" fill="#eceef0" font-weight="600">Container image to download</text>
+<text x="20" y="54" font-size="13" fill="#9198a0">MB compressed, smaller is better</text>
+<text x="20" y="79" font-size="14" fill="#eceef0" font-weight="700">wgrest</text>
+<text x="20" y="94" font-size="12" fill="#9198a0">3.0.0</text>
+<path class="bar" d="M126 72h18.42q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
+<text x="156.42" y="86" font-size="14" fill="#eceef0" class="fig" font-weight="700">9.8 MB</text>
+<text x="20" y="121" font-size="14" fill="#eceef0">wireguard-ui</text>
+<text x="20" y="136" font-size="12" fill="#9198a0">0.6.2</text>
+<path class="bar" d="M126 114h35.57q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<rect x="168.32" y="114.75" width="90.35" height="16.5" rx="3" fill="none" stroke="#747e89" stroke-width="1.5"/>
+<text x="266.67" y="122" font-size="14" fill="#eceef0" class="fig" font-weight="700">17.3 MB</text>
+<text x="266.67" y="136" font-size="12" fill="#9198a0" class="note">+ 40.7 beside it</text>
+<text x="20" y="163" font-size="14" fill="#eceef0">wg-portal</text>
+<text x="20" y="178" font-size="12" fill="#9198a0">2.4.0</text>
+<path class="bar" d="M126 156h57.99q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="195.99" y="170" font-size="14" fill="#eceef0" class="fig" font-weight="700">27.1 MB</text>
+<text x="20" y="205" font-size="14" fill="#eceef0">wg-easy</text>
+<text x="20" y="220" font-size="12" fill="#9198a0">15.5.0</text>
+<path class="bar" d="M126 198h185.4q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="323.4" y="212" font-size="14" fill="#eceef0" class="fig" font-weight="700">82.8 MB</text>
+<text x="20" y="247" font-size="14" fill="#eceef0">WGDashboard</text>
+<text x="20" y="262" font-size="12" fill="#9198a0">4.3.5</text>
+<path class="bar" d="M126 240h191.8q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="329.8" y="254" font-size="14" fill="#eceef0" class="fig" font-weight="700">85.6 MB</text>
+<path d="M20 286H390" stroke="#2d3238"/>
+<text x="20" y="305" font-size="12" fill="#9198a0">linux/amd64, all layers. 26 December 2026.</text>
+<text x="20" y="322" font-size="12" fill="#9198a0">Outline: the WireGuard container of its linuxserver example.</text>
+<text x="20" y="339" font-size="12" fill="#9198a0">With WireGuard on the host it runs without it.</text>
+</svg>

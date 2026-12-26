@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 338" width="410" height="338" font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif">
+<title>Weight of the first page</title>
+<rect x="4.5" y="4.5" width="401" height="329" rx="10" fill="#161b22" stroke="#2d3238"/>
+<text x="20" y="34" font-size="16" fill="#eceef0" font-weight="600">Weight of the first page</text>
+<text x="20" y="54" font-size="13" fill="#9198a0">kB over the network, smaller is better</text>
+<text x="20" y="79" font-size="14" fill="#eceef0" font-weight="700">wgrest</text>
+<text x="20" y="94" font-size="12" fill="#9198a0">3.0.0</text>
+<path class="bar" d="M126 72h3.89q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
+<text x="141.89" y="86" font-size="14" fill="#eceef0" class="fig" font-weight="700">136.0 kB</text>
+<text x="20" y="121" font-size="14" fill="#eceef0">WGDashboard</text>
+<text x="20" y="136" font-size="12" fill="#9198a0">4.3.5</text>
+<path class="bar" d="M126 114h49.77q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="187.77" y="128" font-size="14" fill="#eceef0" class="fig" font-weight="700">926.7 kB</text>
+<text x="20" y="163" font-size="14" fill="#eceef0">wireguard-ui</text>
+<text x="20" y="178" font-size="12" fill="#9198a0">0.6.2</text>
+<path class="bar" d="M126 156h59.5q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="197.5" y="170" font-size="14" fill="#eceef0" class="fig" font-weight="700">1094.4 kB</text>
+<text x="20" y="205" font-size="14" fill="#eceef0">wg-portal</text>
+<text x="20" y="220" font-size="12" fill="#9198a0">2.4.0</text>
+<path class="bar" d="M126 198h167.42q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="305.42" y="212" font-size="14" fill="#eceef0" class="fig" font-weight="700">2954.3 kB</text>
+<text x="20" y="247" font-size="14" fill="#eceef0">wg-easy</text>
+<text x="20" y="262" font-size="12" fill="#9198a0">15.5.0</text>
+<path class="bar" d="M126 240h174.6q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="312.6" y="254" font-size="14" fill="#eceef0" class="fig" font-weight="700">3078.0 kB</text>
+<path d="M20 286H390" stroke="#2d3238"/>
+<text x="20" y="305" font-size="12" fill="#9198a0">Headless Chrome, empty cache, median of 3 runs.</text>
+</svg>

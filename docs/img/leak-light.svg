@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 484 312" width="484" height="312" font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif">
+<title>What happens when an exit stops</title>
+<style>
+.a,.b{opacity:0}
+@media (prefers-reduced-motion:no-preference){
+.a{animation:a 6s linear 10}.b{animation:b 6s linear 10}
+@keyframes a{0%{opacity:0;transform:none}3%{opacity:1}40%{opacity:1;transform:translateX(256px)}43%,100%{opacity:0;transform:translateX(256px)}}
+@keyframes b{0%{opacity:0;transform:none}3%{opacity:1}19%{opacity:1;transform:translateX(120px)}34%{opacity:1;transform:translateX(120px)}43%,100%{opacity:0;transform:translateX(120px)}}
+}</style>
+<text x="0" y="16" font-size="16" font-weight="600" fill="#15181b">The exit works</text>
+<path d="M24 44H144M176 44H262" stroke="#175e8e" stroke-width="2" fill="none"/>
+<path d="M262 44H280" stroke="#175e8e" stroke-width="2"/>
+<path d="M262 49V86Q262 94 270 94H280" stroke="#7a838b" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+<circle cx="8" cy="44" r="8" fill="#175e8e"/><path d="M4.4 44.3l2.5 2.5 4.8-5.4" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="160" cy="44" r="8" fill="#175e8e"/><path d="M156.4 44.3l2.5 2.5 4.8-5.4" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="294" cy="44" r="8" fill="#175e8e"/><path d="M290.4 44.3l2.5 2.5 4.8-5.4" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M289 94h10" stroke="#7a838b" stroke-width="1.7" stroke-linecap="round"/>
+<text x="0" y="72" font-size="14" font-weight="600" fill="#15181b">Martin phone</text>
+<text x="0" y="90" font-size="13" fill="#454c53">Online</text>
+<text x="152" y="72" font-size="14" font-weight="600" fill="#15181b">Your server</text>
+<text x="152" y="90" font-size="13" fill="#454c53">Passing traffic</text>
+<text x="312" y="49" font-size="14" font-weight="600" fill="#15181b">Amsterdam</text>
+<text x="312" y="66" font-size="13" fill="#454c53">Open</text>
+<text x="312" y="99" font-size="14" font-weight="600" fill="#15181b">Server's own address</text>
+<text x="312" y="116" font-size="13" fill="#454c53">Not used by this phone</text>
+<circle class="a" cx="24" cy="44" r="4" fill="#175e8e"/>
+<path d="M0 142H480" stroke="#d2d8dc"/>
+<text x="0" y="174" font-size="16" font-weight="600" fill="#15181b">The exit stops</text>
+<path d="M24 202H144M176 202H262" stroke="#175e8e" stroke-width="2" fill="none"/>
+<path d="M262 202H280" stroke="#b81e36" stroke-width="2" stroke-dasharray="4 4"/>
+<path d="M262 207V244Q262 252 270 252H280" stroke="#7a838b" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+<path d="M4.7 194h6.6l4.7 4.7v6.6l-4.7 4.7h-6.6l-4.7-4.7v-6.6zM5.2 199.2l5.6 5.6m0-5.6l-5.6 5.6" fill="none" stroke="#b81e36" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="160" cy="202" r="8" fill="#175e8e"/><path d="M156.4 202.3l2.5 2.5 4.8-5.4" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M290.7 194h6.6l4.7 4.7v6.6l-4.7 4.7h-6.6l-4.7-4.7v-6.6zM291.2 199.2l5.6 5.6m0-5.6l-5.6 5.6" fill="none" stroke="#b81e36" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M289 252h10" stroke="#7a838b" stroke-width="1.7" stroke-linecap="round"/>
+<text x="0" y="230" font-size="14" font-weight="600" fill="#15181b">Martin phone</text>
+<text x="0" y="248" font-size="13" fill="#b81e36">No internet</text>
+<text x="152" y="230" font-size="14" font-weight="600" fill="#15181b">Your server</text>
+<text x="152" y="248" font-size="13" fill="#454c53">Holds the traffic</text>
+<text x="312" y="207" font-size="14" font-weight="600" fill="#15181b">Amsterdam</text>
+<text x="312" y="224" font-size="13" fill="#b81e36">No answer</text>
+<text x="312" y="257" font-size="14" font-weight="600" fill="#15181b">Server's own address</text>
+<text x="312" y="274" font-size="13" fill="#454c53">Still not used</text>
+<circle class="b" cx="24" cy="202" r="4" fill="#175e8e"/>
+<text x="0" y="304" font-size="14" font-weight="600" fill="#15181b">Nothing leaves from your server's own address.</text>
+</svg>

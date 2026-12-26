@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 338" width="410" height="338" font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif">
+<title>From start to the first answer</title>
+<rect x="4.5" y="4.5" width="401" height="329" rx="10" fill="#161b22" stroke="#2d3238"/>
+<text x="20" y="34" font-size="16" fill="#eceef0" font-weight="600">From start to the first answer</text>
+<text x="20" y="54" font-size="13" fill="#9198a0">seconds, smaller is better</text>
+<text x="20" y="79" font-size="14" fill="#eceef0" font-weight="700">wgrest</text>
+<text x="20" y="94" font-size="12" fill="#9198a0">3.0.0</text>
+<path class="bar" d="M126 72h33.46q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
+<path d="M154.1 76v10M154.1 81H163.46M163.46 76v10" fill="none" stroke="#eceef0"/>
+<text x="171.46" y="80" font-size="14" fill="#eceef0" class="fig" font-weight="700">0.8 s</text>
+<text x="171.46" y="94" font-size="12" fill="#9198a0" class="note">0.6 to 0.8</text>
+<text x="20" y="121" font-size="14" fill="#eceef0">wg-portal</text>
+<text x="20" y="136" font-size="12" fill="#9198a0">2.4.0</text>
+<path class="bar" d="M126 114h42.83q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<path d="M172.83 118v10M172.83 123H186.88M186.88 118v10" fill="none" stroke="#eceef0"/>
+<text x="194.88" y="122" font-size="14" fill="#eceef0" class="fig" font-weight="700">1.0 s</text>
+<text x="194.88" y="136" font-size="12" fill="#9198a0" class="note">1.0 to 1.3</text>
+<text x="20" y="163" font-size="14" fill="#eceef0">wg-easy</text>
+<text x="20" y="178" font-size="12" fill="#9198a0">15.5.0</text>
+<path class="bar" d="M126 156h89.66q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="227.66" y="170" font-size="14" fill="#eceef0" class="fig" font-weight="700">2.0 s</text>
+<text x="20" y="205" font-size="14" fill="#eceef0">WGDashboard</text>
+<text x="20" y="220" font-size="12" fill="#9198a0">4.3.5</text>
+<path class="bar" d="M126 198h150.54q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<path d="M271.17 202v10M271.17 207H280.54M280.54 202v10" fill="none" stroke="#eceef0"/>
+<text x="288.54" y="206" font-size="14" fill="#eceef0" class="fig" font-weight="700">3.3 s</text>
+<text x="288.54" y="220" font-size="12" fill="#9198a0" class="note">3.1 to 3.3</text>
+<text x="20" y="247" font-size="14" fill="#eceef0">wireguard-ui</text>
+<text x="20" y="262" font-size="12" fill="#9198a0">0.6.2</text>
+<path class="bar" d="M126 240h183.32q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<path d="M303.95 244v10M303.95 249H318M318 244v10" fill="none" stroke="#eceef0"/>
+<text x="326" y="248" font-size="14" fill="#eceef0" class="fig" font-weight="700">4.0 s</text>
+<text x="326" y="262" font-size="12" fill="#9198a0" class="note">3.8 to 4.1</text>
+<path d="M20 286H390" stroke="#2d3238"/>
+<text x="20" y="305" font-size="12" fill="#9198a0">Image already on the machine, no data yet, median of 3 runs.</text>
+<text x="20" y="322" font-size="12" fill="#9198a0">Line and small figures: lowest to highest run.</text>
+</svg>
