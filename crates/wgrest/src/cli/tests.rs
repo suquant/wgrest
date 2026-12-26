@@ -203,6 +203,62 @@ fn init_takes_the_public_address_of_the_server_itself() {
     assert!(said(&fake, "setup-link").contains("https://203.0.113.2/welcome#"));
 }
 
+// Without an address `device add` refuses, so the step before it is named first.
+#[test]
+fn a_setup_link_offers_only_what_works() {
+    let link = |name, state| said(&fake(name, &[], state), "setup-link");
+    let host = link("offer-host", |_| {});
+    assert!(
+        host.ends_with("Or without a browser: wgrest device add phone\n"),
+        "{host}"
+    );
+    let unknown = link("offer-unknown", |json| {
+        json["state"]["server"]["address"] = serde_json::Value::Null;
+    });
+    assert!(
+        unknown.ends_with(
+            "first line:\nWGREST_ADDRESS=vpn.example.net wgrest init\nwgrest device add phone\n"
+        ),
+        "{unknown}"
+    );
+    let contained = link("offer-container", |json| {
+        json["state"]["server"]["address"] = serde_json::Value::Null;
+        json["state"]["server"]["container"] = true.into();
+    });
+    assert!(
+        contained.ends_with(
+            "first line:\n\
+             docker compose exec -e WGREST_ADDRESS=vpn.example.net wgrest wgrest init\n\
+             docker compose exec wgrest wgrest device add phone\n"
+        ),
+        "{contained}"
+    );
+    // Without a network `device add` refuses as well; `init` makes one or says how to go on.
+    let bare = link("offer-no-network", no_networks_but_an_admin);
+    assert!(
+        bare.ends_with("Or without a browser:\nwgrest init\nwgrest device add phone\n"),
+        "{bare}"
+    );
+}
+
+fn no_networks_but_an_admin(json: &mut serde_json::Value) {
+    json["state"]["networks"] = serde_json::json!([]);
+    json["state"]["devices"] = serde_json::json!([]);
+}
+
+#[test]
+fn a_refusal_for_no_address_names_the_command_of_a_container() {
+    let fake = fake("refused-container", &[], |json| {
+        json["state"]["server"]["address"] = serde_json::Value::Null;
+        json["state"]["server"]["container"] = true.into();
+    });
+    let out = refused(&fake, "device add tablet");
+    assert!(
+        out.ends_with("docker compose exec -e WGREST_ADDRESS=vpn.example.net wgrest wgrest init\n"),
+        "{out}"
+    );
+}
+
 #[test]
 fn where_no_address_is_known_the_shell_says_how_to_give_one() {
     let text = words::sentence(Code::AddressNeeded, &Default::default());

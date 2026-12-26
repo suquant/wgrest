@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
 - `wgrest network adopt` for a network that wgrest already looks after says so instead of failing; `apply` for one with no change outside says that too.
 - The sentence for something that is not there no longer speaks of a device when it is a network, an exit, an admin or a token.
 - A network's range can be made wider when its devices' addresses lay outside it, as after taking over a file with `Address = .../32`.
+- `wgrest setup-link` no longer offers `device add` while it cannot work, with no address for devices known or no network yet: it names `wgrest init` first.
+- In a container, the commands of `wgrest setup-link` and of a refusal for a missing address are the ones typed on the host.
 
 ## [3.0.0] - 2026-12-26
 

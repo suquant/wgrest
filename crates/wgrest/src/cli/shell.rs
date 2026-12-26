@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use wgrest_core::code::{Code, Values};
+use wgrest_core::code::{Code, Value, Values};
 use wgrest_core::model::Secret;
 use wgrest_core::wire::{Answer, Do, Document, Message, Reply, StateDoc, Written, MAX_LINE};
 
@@ -222,6 +222,7 @@ impl<'a> Shell<'a> {
                 empty.insert(BufReader::new(stream))
             }
         };
+        let of_state = matches!(act, Do::Read(wgrest_core::wire::Read::State));
         self.sent += 1;
         let message = Message {
             id: self.sent,
@@ -247,7 +248,16 @@ impl<'a> Shell<'a> {
                 continue;
             }
             return match reply.reply {
-                Answer::Error(problem) => {
+                Answer::Error(mut problem) => {
+                    // The command to give an address is another one from the host of a container.
+                    if !of_state
+                        && problem.code == Code::AddressNeeded
+                        && self.state().is_ok_and(|s| s.server.container)
+                    {
+                        problem
+                            .values
+                            .insert("container".to_owned(), Value::Number(1));
+                    }
                     Err(Fail::Said(words::sentence(problem.code, &problem.values)))
                 }
                 answer => Ok(answer),

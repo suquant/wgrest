@@ -8,7 +8,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use wgrest_core::code::{Code, Values};
 use wgrest_core::model::{Certificate, Secret};
 use wgrest_core::wire::{
-    Answer, BackupAsk, CheckAsk, CheckResult, Do, Document, Read, RestoreAsk, ServerDoc,
+    Answer, BackupAsk, CheckAsk, CheckResult, Do, Document, Read, RestoreAsk, ServerDoc, StateDoc,
     WrittenObject,
 };
 use wgrest_host::{sys, upgrade};
@@ -211,11 +211,12 @@ pub fn setup_link(shell: &mut Shell, rest: &[String]) -> Done {
     let Some(WrittenObject::Admin { link, .. }) = &written.object else {
         return Err(Code::KeeperAway.into());
     };
-    let server = shell.state()?.server;
+    let state = shell.state()?;
+    let server = &state.server;
     shell.say("Open this link to choose a password; it works once and for 24 hours:")?;
     shell.say(format_args!(
         "{}/welcome#{}",
-        base_url(&server),
+        base_url(server),
         link.expose()
     ))?;
     if server
@@ -231,7 +232,31 @@ pub fn setup_link(shell: &mut Shell, rest: &[String]) -> Done {
             words::clean(&served.fingerprint)
         ))?;
     }
-    shell.say("Or without a browser: wgrest device add phone")
+    without_a_browser(shell, &state)
+}
+
+/// The first device from the shell. `device add` refuses without a network or an address;
+/// `init` gives both, or says how to.
+fn without_a_browser(shell: &mut Shell, state: &StateDoc) -> Done {
+    // docs/install.md, "Container": a command is run from the host.
+    let (init, add) = if state.server.container {
+        (
+            "docker compose exec wgrest wgrest init",
+            "docker compose exec wgrest wgrest device add phone",
+        )
+    } else {
+        ("wgrest init", "wgrest device add phone")
+    };
+    if state.server.address.is_none() {
+        shell.say("Or without a browser, with your server's address in the first line:")?;
+        shell.say(words::give_address(state.server.container))?;
+    } else if state.networks.is_empty() {
+        shell.say("Or without a browser:")?;
+        shell.say(init)?;
+    } else {
+        return shell.say(format_args!("Or without a browser: {add}"));
+    }
+    shell.say(add)
 }
 
 /// What this build would change on the running engines; `upgrade` asks it of a new one.

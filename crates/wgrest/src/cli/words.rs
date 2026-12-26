@@ -39,6 +39,16 @@ pub fn clean(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).collect()
 }
 
+/// The command that gives the server its address, as it is typed; in a container from the host
+/// (docs/install.md, "Container").
+pub fn give_address(container: bool) -> &'static str {
+    if container {
+        "docker compose exec -e WGREST_ADDRESS=vpn.example.net wgrest wgrest init"
+    } else {
+        "WGREST_ADDRESS=vpn.example.net wgrest init"
+    }
+}
+
 /// The sentence of a code with its values in place.
 pub fn sentence(code: Code, values: &Values) -> String {
     let Some(mut rest) = words().get(code.as_str()).map(String::as_str) else {
@@ -55,7 +65,8 @@ pub fn sentence(code: Code, values: &Values) -> String {
     }
     out.push_str(rest);
     if code == Code::AddressNeeded {
-        out.push_str(" For example: WGREST_ADDRESS=vpn.example.net wgrest init");
+        out.push_str(" For example: ");
+        out.push_str(give_address(values.contains_key("container")));
     }
     if code == Code::NoNetwork {
         out.push_str(" Run: wgrest network add, or wgrest network adopt <name>");

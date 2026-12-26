@@ -176,6 +176,9 @@ impl Fake {
         if self.state.networks.is_empty() {
             return error(Code::NoNetwork);
         }
+        if self.state.server.address.is_none() {
+            return error(Code::AddressNeeded);
+        }
         if self.name_taken(&new.name, new.person.as_ref(), None) {
             return field(Code::NameTaken, "name");
         }
