@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.1] - 2026-12-27
 
 ### Fixed
 
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a container, every command that wgrest tells you to run is the one typed on the host.
 - `wgrest setup-link` offers `device add phone` only while there is no device yet, so never a name that is taken.
 - A network whose IPv6 range has no room, such as a server address with `/128`, no longer gives a new device an IPv6 address outside it: the device gets none, as in a network without IPv6.
+- The container image brings the fixes of its Alpine packages with each build.
 
 ## [3.0.0] - 2026-12-26
 
