@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Debian 13 and other systems that give every program 2 MB pages, wgrest holds about 4 MB less memory.
 - `wgrest setup-link` no longer offers `device add` while it cannot work, with no address for devices known or no network yet: it names `wgrest init` first.
 - In a container, the commands of `wgrest setup-link` and of a refusal for a missing address are the ones typed on the host.
+- A network whose IPv6 range has no room, such as a server address with `/128`, no longer gives a new device an IPv6 address outside it: the device gets none, as in a network without IPv6.
 
 ## [3.0.0] - 2026-12-26
 

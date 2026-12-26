@@ -198,3 +198,40 @@ fn every_accepted_change_of_range_leaves_each_address_to_one() {
     }
     assert!(accepted > 100, "{accepted}");
 }
+
+/// An address outside the network's range would read back as a LAN behind the device, and its
+/// file would lack it.
+#[test]
+fn a_device_gets_no_ipv6_address_that_its_network_has_no_room_for() {
+    // The server's range, and how many of the devices below it holds.
+    for (six, fit) in [("fd77::1/128", 0), ("fd77::1/126", 2)] {
+        let wg = wg0().replace("fd4c:91e2:77a0::1/64", six);
+        let raw = bundle(&[("wireguard/wg0.conf", &wg), ("wgrest.conf", &settings())]);
+        let (mut state, broken) = conf::state(&raw);
+        assert_eq!(broken, []);
+        let mut raw = raw;
+        for (name, n) in [("phone", 3), ("laptop", 4), ("tv", 5)] {
+            (raw, state) = apply(&raw, &state, &add(name, n));
+        }
+        // The file still takes all traffic of both families into the tunnel.
+        let (server, net0) = (&state.server, &state.networks[0]);
+        let (last, kind) = (&net0.devices[2], ClientKind::Wireguard);
+        let file = conf::device_file(server, net0, last, kind, &ctx().facts).unwrap();
+        let text = file.file.expose();
+        assert!(
+            text.contains("fd00::a56:") && text.contains("::/0"),
+            "{text}"
+        );
+        let edit = DeviceEdit {
+            address: Some("10.86.12.9".parse().unwrap()),
+            ..Default::default()
+        };
+        let moved = edit_of(&id(&state, 0), edit);
+        let (_, after) = apply(&raw, &state, &moved);
+        for (n, device) in state.networks[0].devices.iter().enumerate() {
+            assert_eq!(device.address6.is_some(), n < fit, "{six}: {device:?}");
+            assert_eq!(device.site_lan, [], "{six}");
+        }
+        assert_eq!(after.networks[0].devices[0].address6, None, "{six}");
+    }
+}

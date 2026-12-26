@@ -145,11 +145,16 @@ fn site_lan(
     Ok(all)
 }
 
+/// The IPv6 address that goes with a number of the range: none where the network has no IPv6 range
+/// with room for it.
 fn six(net: &Network, host: u32) -> Option<Ipv6Addr> {
-    match net.address6?.network().addr() {
-        IpAddr::V6(base) => Some(Ipv6Addr::from(u128::from(base) | u128::from(host))),
-        IpAddr::V4(_) => None,
-    }
+    let range = net.address6?.network();
+    let IpAddr::V6(base) = range.addr() else {
+        return None;
+    };
+    let six = Ipv6Addr::from(u128::from(base) | u128::from(host));
+    // A /128 is the server's own address and has room for no other.
+    (range.prefix() < 128 && range.contains(six.into())).then_some(six)
 }
 
 /// The addresses that the server and the devices of a network hold.
