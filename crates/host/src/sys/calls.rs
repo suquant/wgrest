@@ -3,8 +3,9 @@
 use std::collections::BTreeSet;
 use std::io;
 use std::net::UdpSocket;
-use std::os::unix::process::ExitStatusExt;
-use std::process::{Child, ExitStatus};
+use std::os::unix::process::{CommandExt, ExitStatusExt};
+use std::process::{Child, Command, ExitStatus};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use super::check;
@@ -23,6 +24,41 @@ impl Drop for Ours {
     fn drop(&mut self) {
         running().remove(&self.0);
     }
+}
+
+/// Whether `no_huge_pages` changed this process, and so what it starts.
+static NO_HUGE_PAGES: AtomicBool = AtomicBool::new(false);
+
+/// No huge pages for this process: where the kernel gives them to every program, each of ours
+/// held 2 MB more than it uses. A kernel that does not know this is left as it is.
+pub fn no_huge_pages() {
+    #[cfg(target_os = "linux")]
+    {
+        let (one, zero) = (1 as libc::c_ulong, 0 as libc::c_ulong);
+        // SAFETY: these prctls take plain numbers. One that is off already stays somebody else's.
+        let ours = unsafe {
+            libc::prctl(libc::PR_GET_THP_DISABLE, zero, zero, zero, zero) == 0
+                && libc::prctl(libc::PR_SET_THP_DISABLE, one, zero, zero, zero) == 0
+        };
+        NO_HUGE_PAGES.fetch_or(ours, Ordering::Relaxed);
+    }
+}
+
+/// The setting goes over fork and exec, so another program that we start gets back what
+/// `no_huge_pages` found.
+pub fn huge_pages_as_found(command: &mut Command) -> &mut Command {
+    #[cfg(target_os = "linux")]
+    if NO_HUGE_PAGES.load(Ordering::Relaxed) {
+        // SAFETY: between fork and exec only prctl is called, a plain system call.
+        unsafe {
+            command.pre_exec(|| {
+                let zero = 0 as libc::c_ulong;
+                libc::prctl(libc::PR_SET_THP_DISABLE, zero, zero, zero, zero);
+                Ok(())
+            });
+        }
+    }
+    command
 }
 
 /// Asks a child to end with SIGTERM, so that it takes away what it made; `Child::kill` is

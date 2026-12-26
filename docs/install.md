@@ -8,8 +8,7 @@ it.
 The server needs systemd, Linux 5.6 or later with the WireGuard module, `/dev/net/tun`, `nft` 0.9.4
 or later, `curl` and 64 MB of free space. Where `nft` is missing, as on Debian's cloud images, the
 installer adds the system's package `nftables`. A running wgrest takes about 5 MB of memory (x86_64,
-one device), or 9 MB where the system hands out memory in blocks of 2 MB, as Debian 13 does on a machine
-that is not tiny. Its program takes about 4 MB of disk. Builds exist for x86_64, i686, aarch64, armv7, armv6 and
+one device) and its program about 4 MB of disk. Builds exist for x86_64, i686, aarch64, armv7, armv6 and
 riscv64. The install is tested on x86_64 with Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04 and
 the current Fedora, in containers that run systemd. Debian 13, Ubuntu 24.04 and Fedora 45 (with
 SELinux on) are also tested as virtual machines, with reboots and a power cut, and aarch64 with

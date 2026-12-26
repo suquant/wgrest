@@ -45,6 +45,10 @@ pub fn run() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // These three take no words: with any, `dispatch` says how the verb goes.
     let alone = args.first().filter(|_| args.len() == 1);
+    // The two that stay in memory.
+    if matches!(alone.map(String::as_str), Some("keep" | "web")) {
+        sys::no_huge_pages();
+    }
     let result = match alone.map(String::as_str) {
         Some("keep") => keep().map_err(Fail::Said),
         Some("web") => web().map_err(Fail::Said),

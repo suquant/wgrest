@@ -16,7 +16,9 @@ use std::time::{Duration, Instant};
 
 mod calls;
 
-pub use calls::{collect_orphans, echo, ping_socket, stand_behind, terminate};
+pub use calls::{
+    collect_orphans, echo, huge_pages_as_found, no_huge_pages, ping_socket, stand_behind, terminate,
+};
 
 /// How long a host program may run.
 pub const PROGRAM_TIMEOUT: Duration = Duration::from_secs(10);
@@ -74,7 +76,7 @@ fn run_within(
     let deadline = Instant::now() + limit;
     // Held over the start, so that `collect_orphans` never takes this child for an orphan.
     let mut ours = calls::running();
-    let mut child = Command::new(program)
+    let mut child = huge_pages_as_found(&mut Command::new(program))
         .args(args)
         .env("LC_ALL", "C")
         .stdin(Stdio::piped())

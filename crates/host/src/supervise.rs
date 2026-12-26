@@ -181,7 +181,7 @@ impl Supervisor for Child {
         }
         // Held over the start, so that the new child is never taken for an orphan.
         let mut ours = lock(&CHILDREN);
-        let child = Command::new(&unit.program)
+        let child = sys::huge_pages_as_found(&mut Command::new(&unit.program))
             .args(&unit.args)
             // As under systemd: what the keeper was started with is not the engine's to know.
             .env_clear()

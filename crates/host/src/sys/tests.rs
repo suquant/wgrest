@@ -238,3 +238,29 @@ fn a_thread_that_stands_behind_takes_no_processor_from_the_others() {
     assert_eq!(behind.join().unwrap(), 19);
     assert_eq!(nice(), before);
 }
+
+#[test]
+#[cfg(target_os = "linux")]
+fn no_huge_pages_for_us_and_what_we_start_is_as_before() {
+    let line = |status: &[u8]| {
+        let status = String::from_utf8_lossy(status);
+        let found = status.lines().find(|l| l.starts_with("THP_enabled"));
+        found.map(str::to_owned)
+    };
+    let own = || line(&std::fs::read("/proc/self/status").unwrap());
+    let started = || {
+        let out = run(&mut Pass::default(), "cat", &["/proc/self/status"], b"");
+        line(&out.unwrap().stdout)
+    };
+    let before = started();
+    // A kernel built without huge pages says 0 whatever is asked.
+    no_huge_pages();
+    assert_eq!(own().unwrap().split_whitespace().last(), Some("0"));
+    assert_eq!(started(), before);
+    // And without giving it back it would go over to the program.
+    let kept = Command::new("cat")
+        .arg("/proc/self/status")
+        .output()
+        .unwrap();
+    assert_eq!(line(&kept.stdout), own());
+}
