@@ -160,9 +160,12 @@ m_arm() {
     stop_guest arm
 }
 
-# The memory of every process of wgrest in kB, and the processor time of its units.
+# The memory of every process of wgrest in kB, in all and each by itself, and the processor time of its units.
 usage() {
-    on root@idle 'for p in $(pgrep -x wgrest); do cat /proc/$p/smaps_rollup; done | awk "/^Pss:/ { s += \$2 } END { print \"pss_kB=\" s }"
+    on root@idle 'for p in $(pgrep -x wgrest); do
+            echo "$(tr "\0" " " </proc/$p/cmdline | cut -d" " -f2) $(cat /proc/$p/smaps_rollup | tr "\n" " ")"
+        done | awk "{ for (i = 2; i < NF; i++) { if (\$i == \"Pss:\") p = \$(i + 1); if (\$i == \"Pss_Anon:\") a = \$(i + 1); if (\$i == \"Pss_File:\") f = \$(i + 1) }
+            s += p; each = each \" \" \$1 \"=\" p \"(anon \" a \", file \" f \")\" } END { print \"pss_kB=\" s each }"
         systemctl show -p CPUUsageNSec --value wgrest.service | sed s/^/cpu_ns=/'
 }
 
