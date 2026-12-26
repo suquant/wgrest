@@ -167,29 +167,32 @@ usage() {
 }
 
 # A server of its own, idle for DURATION. Red: one packet leaves it, its ssh, address
-# configuration and neighbour discovery left out.
+# configuration, neighbour discovery and the kernel's reports of its multicast groups left out.
 m_idle() {
     local start end
     make_guest idle debian13 "" 640
     up idle 600
     # What the system itself asks now and then is switched off, so that what is counted is ours.
-    on root@idle 'systemctl disable --now --quiet systemd-timesyncd apt-daily.timer apt-daily-upgrade.timer fstrim.timer 2>/dev/null; true'
+    on root@idle 'systemctl disable --now --quiet systemd-timesyncd apt-daily.timer apt-daily-upgrade.timer fstrim.timer apt-listchanges.timer 2>/dev/null; true'
     line_on idle
     sleep 120
     start=$(usage)
+    echo "at the start: $start"
     setsid ip netns exec "$NS" tcpdump -i t-idle -Q in -U -n -w "$W/idle.pcap" \
-        'not arp and not icmp6 and not (udp and (port 67 or port 547)) and not (tcp src port 22)' >"$W/idle-dump.log" 2>&1 &
+        'not arp and not icmp6 and not (udp and (port 67 or port 547)) and not (tcp src port 22) and not ip6 dst ff02::16' >"$W/idle-dump.log" 2>&1 &
     echo $! >"$W/idle-dump.pid"
-    DURATION=${DURATION:-6h} row_idle_day root@idle
+    # What it used is told also when the row is red.
+    local red=0
+    DURATION=${DURATION:-6h} row_idle_day root@idle || red=1
     end=$(usage)
     kill "$(cat "$W/idle-dump.pid")"
     sleep 1
-    echo "at the start: $start"
     echo "at the end: $end"
     local packets
     packets=$(tcpdump -n -r "$W/idle.pcap" 2>/dev/null | tee "$W/idle.txt" | wc -l)
     head -20 "$W/idle.txt"
     [ "$packets" = 0 ] || { echo "FAIL: $packets packets left the idle server"; return 1; }
+    [ "$red" = 0 ] || { echo "FAIL: the idle server started a connection"; return 1; }
     said "debian13 idle ${DURATION:-6h}: no request; $(paste -sd' ' <<<"$start") -> $(paste -sd' ' <<<"$end")"
     stop_guest idle
 }
