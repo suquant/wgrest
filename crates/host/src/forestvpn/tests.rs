@@ -208,6 +208,13 @@ fn places_and_a_code_are_read() {
     );
 }
 
+/// No answer is asked for again by the keeper; any other refusal is not.
+#[test]
+fn a_code_that_forestvpn_could_not_be_asked_for_is_no_answer() {
+    let (client, _fake) = answering("away", line(r#"{"ok":false,"error":"unreachable"}"#));
+    assert_eq!(client.pair().unwrap_err().code, Code::ExitNoAnswer);
+}
+
 const NUMBER: &str = "0123-4567-89ab-cdef-0123-4567-89ab-cdef";
 
 #[test]

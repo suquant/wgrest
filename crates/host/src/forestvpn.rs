@@ -197,7 +197,8 @@ fn refusal(error: Option<&str>) -> Refusal {
         Some("tier") => field(Code::BadRequest, "location"),
         Some("unknown") => field(Code::NotFound, "location"),
         Some("busy") => Code::Busy.into(),
-        Some("cp.unreachable" | "not_running") => Code::ExitNoAnswer.into(),
+        // A pairing code is refused without the `cp.` of the other calls.
+        Some("cp.unreachable" | "unreachable" | "not_running") => Code::ExitNoAnswer.into(),
         other => {
             let mut refusal = not_applied("forestvpn");
             if let Some(w) = other.and_then(|w| word(&Value::from(w)).map(str::to_owned)) {
