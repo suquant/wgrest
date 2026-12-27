@@ -10,6 +10,7 @@ use std::os::unix::net::{UnixDatagram, UnixStream};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -282,20 +283,32 @@ pub fn bind_to_device(socket: &impl AsRawFd, interface: &str) -> io::Result<()> 
 /// Nothing is lost: tunnels live in the kernel and a cut save ends in the old or the new state.
 pub fn exit_on_term() -> io::Result<()> {
     extern "C" fn quit(_: libc::c_int) {
-        // A coverage build leaves by `exit`, which writes what was counted; no release does.
-        #[allow(unexpected_cfgs)]
-        if cfg!(coverage) {
-            // SAFETY: not safe in a signal handler, and only a test build ever does it.
-            unsafe { libc::exit(0) }
-        }
         // SAFETY: _exit is safe to call from a signal handler.
         unsafe { libc::_exit(0) }
     }
+    // A coverage build leaves by `exit`, which writes what was counted; no release does. That call
+    // can lock up in a signal handler, so there the handler only says it, and a thread leaves.
+    static ASKED: AtomicBool = AtomicBool::new(false);
+    extern "C" fn ask(_: libc::c_int) {
+        ASKED.store(true, Ordering::Relaxed);
+    }
+    #[allow(unexpected_cfgs)]
+    let handler = if cfg!(coverage) {
+        thread::spawn(|| loop {
+            if ASKED.load(Ordering::Relaxed) {
+                std::process::exit(0);
+            }
+            thread::sleep(Duration::from_millis(20));
+        });
+        ask
+    } else {
+        quit as extern "C" fn(libc::c_int)
+    };
     for signal in [libc::SIGTERM, libc::SIGINT] {
         // SAFETY: all zeros is a valid sigaction with an empty mask and no flags.
         let mut action: libc::sigaction = unsafe { mem::zeroed() };
-        action.sa_sigaction = quit as *const () as libc::sighandler_t;
-        // SAFETY: the handler only calls _exit; the old action is not wanted.
+        action.sa_sigaction = handler as *const () as libc::sighandler_t;
+        // SAFETY: the handler only calls _exit or sets a flag; the old action is not wanted.
         check(unsafe { libc::sigaction(signal, &action, std::ptr::null_mut()) })?;
     }
     Ok(())
