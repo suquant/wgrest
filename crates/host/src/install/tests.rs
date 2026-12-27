@@ -233,9 +233,31 @@ fn an_older_list_and_a_program_that_is_something_else_are_refused() {
 fn the_list_as_it_is_published_is_read() {
     let list = include_str!("../../../../tests/fixtures/release/release.json");
     let list: Manifest = serde_json::from_str(list).unwrap();
-    let build = &list.packages["x86_64"].tar.as_ref().unwrap().current;
+    let build = list.build("x86_64").unwrap();
     assert_eq!((list.seq, build.size), (4, 8_000_000));
-    assert!(signed(build, "x86_64").is_some());
+    assert!(signed(&build, "x86_64").is_some());
+}
+
+#[test]
+fn an_entry_of_another_machine_in_a_form_we_do_not_know_does_no_harm() {
+    let rig = rig("strange");
+    let data = archive(&rig, "0.30.0", "0.30.0");
+    let ours = manifest("0.30.0", 4, &data);
+    for strange in ["null", r#""a.pkg""#, r#"{"tar":{}}"#] {
+        let list = ours.replacen(
+            r#""packages":{"#,
+            &format!(r#""packages":{{"macos-aarch64":{strange},"#),
+            1,
+        );
+        assert_ne!(list, ours);
+        put(&rig, &list, &sign(&list), &data);
+        assert_eq!(rig.engine.take_in(&rig.incoming, 0), Ok(4), "{strange}");
+    }
+    // A strange row of this machine is refused.
+    let own = self::rig("strange-own");
+    let broken = r#"{"seq":4,"packages":{"x86_64":{"tar":{}}}}"#;
+    put(&own, broken, &sign(broken), &data);
+    assert_eq!(refused(&own, 0), Code::DownloadMismatch);
 }
 
 #[test]

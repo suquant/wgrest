@@ -62,7 +62,17 @@ struct Signature {
 #[derive(Deserialize)]
 struct Manifest {
     seq: u64,
-    packages: std::collections::BTreeMap<String, Formats>,
+    packages: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl Manifest {
+    /// The row of one machine. No other row is read: one in a form that came later would take the
+    /// list from every machine.
+    fn build(&self, arch: &str) -> Result<Build, Code> {
+        let row = self.packages.get(arch).ok_or(Code::EngineUnavailable)?;
+        let row = Formats::deserialize(row).map_err(|_| Code::DownloadMismatch)?;
+        Ok(row.tar.ok_or(Code::EngineUnavailable)?.current)
+    }
 }
 
 #[derive(Deserialize)]
@@ -75,7 +85,7 @@ struct Entry {
     current: Build,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Deserialize)]
 struct Build {
     version: String,
     size: u64,
@@ -230,14 +240,8 @@ impl Engine {
         UnparsedPublicKey::new(&ED25519, self.key)
             .verify(manifest, &signature)
             .map_err(|_| mismatch())?;
-        let mut list: Manifest = serde_json::from_slice(manifest).map_err(|_| mismatch())?;
-        let build = list
-            .packages
-            .remove(self.arch)
-            .and_then(|f| f.tar)
-            .ok_or(Code::EngineUnavailable)?
-            .current;
-        Ok((list.seq, build))
+        let list: Manifest = serde_json::from_slice(manifest).map_err(|_| mismatch())?;
+        Ok((list.seq, list.build(self.arch)?))
     }
 
     /// The signed list's row for this machine, with the archive it names checked against it.
@@ -366,7 +370,7 @@ impl Engine {
             let folder = self.root.join(v);
             let list: Manifest =
                 serde_json::from_slice(&fs::read(folder.join(MANIFEST)).ok()?).ok()?;
-            let build = list.packages.get(self.arch)?.tar.as_ref()?.current.clone();
+            let build = list.build(self.arch).ok()?;
             let hash = signed(&build, self.arch)?;
             Some((build, hash, fs::read_to_string(folder.join("LICENSE")).ok()))
         });

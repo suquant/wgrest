@@ -27,7 +27,7 @@ const FROM: [&str; 3] = [
 
 #[derive(Deserialize)]
 struct List {
-    packages: std::collections::BTreeMap<String, Formats>,
+    packages: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -49,9 +49,11 @@ struct Build {
 /// The archive that the list names for a machine. It lies beside the list, wherever a list that
 /// nobody has checked yet would like to send us.
 fn archive(list: &[u8], machine: &str) -> Result<Build, Code> {
-    let mut list: List = serde_json::from_slice(list).map_err(|_| Code::DownloadMismatch)?;
-    let build = list.packages.remove(machine).and_then(|f| f.tar);
-    let build = build.ok_or(Code::EngineUnavailable)?.current;
+    let list: List = serde_json::from_slice(list).map_err(|_| Code::DownloadMismatch)?;
+    let row = list.packages.get(machine).ok_or(Code::EngineUnavailable)?;
+    // No other row is read: one in a form that came later would take the list from every machine.
+    let row = Formats::deserialize(row).map_err(|_| Code::DownloadMismatch)?;
+    let build = row.tar.ok_or(Code::EngineUnavailable)?.current;
     let plain = |c: char| c.is_ascii_alphanumeric() || "/-_.".contains(c);
     let beside = build.path.starts_with("fv-files/") && !build.path.contains("..");
     if beside && build.path.chars().all(plain) {
@@ -151,5 +153,18 @@ mod tests {
             assert_eq!(other, Err(Code::DownloadMismatch), "{path}");
         }
         assert_eq!(archive(b"<html>", "x86_64"), Err(Code::DownloadMismatch));
+    }
+
+    #[test]
+    fn an_entry_of_another_machine_in_a_form_we_do_not_know_does_no_harm() {
+        let good = "fv-files/1.2/fv-1.2-linux-x86_64.tar.gz";
+        for strange in ["null", r#""a.pkg""#, r#"{"tar":{}}"#] {
+            let list = list(good).replace(r#""mips":{}"#, &format!(r#""mips":{strange}"#));
+            assert_eq!(archive(list.as_bytes(), "x86_64").unwrap().path, good);
+            assert_eq!(
+                archive(list.as_bytes(), "mips"),
+                Err(Code::DownloadMismatch)
+            );
+        }
     }
 }
