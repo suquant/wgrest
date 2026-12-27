@@ -30,9 +30,11 @@ ok() {
     echo "ok: $1"
 }
 
+# hub COMMAND...: once more after half a minute, because the registry has its bad moments.
+hub() { "$@" >/dev/null || { sleep 30 && "$@" >/dev/null; }; }
 # image NAME BASE [EXTRA]
 image() {
-    docker build -q -t "$TAG-$1" --build-arg BASE="$2" --build-arg EXTRA="${3:-}" "$HERE" >/dev/null
+    hub docker build -q -t "$TAG-$1" --build-arg BASE="$2" --build-arg EXTRA="${3:-}" "$HERE"
 }
 image host ubuntu:26.04
 
@@ -184,7 +186,7 @@ refuses "a changed archive: nothing installed" "does not have the size" "${tun[@
 
 # OpenRC: a real Alpine, whose sh is BusyBox.
 code=0
-docker pull -q alpine:3.22 >/dev/null
+hub docker pull -q alpine:3.22
 docker run --rm --name "$TAG-alpine" -v "$WORK/install.sh:/install.sh:ro" alpine:3.22 \
     sh -c 'cat /install.sh | sh' >"$WORK/said" 2>&1 || code=$?
 [ "$code" != 0 ] && grep -q 'use the container' "$WORK/said" && [ "$(grep -c . "$WORK/said")" = 1 ] ||
