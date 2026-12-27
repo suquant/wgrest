@@ -230,7 +230,7 @@ export function Backup({ state, live }: Props) {
 }
 
 const HOW_MEASURED =
-  "How it was measured: ForestVPN's own test, fvpnq at both ends, two Linux virtual machines on one computer, 20 runs, without the post-quantum key. Processor time: version 0.24.0, December 2026. Between two real servers the line is often the limit, not the engine."
+  "How it was measured: ForestVPN's own test, December 2026, version 0.35.0 at both ends, two Linux virtual machines on one computer, without the post-quantum key. Between two real servers the line is often the limit, not the engine."
 
 export function Engines({ state, live }: Props) {
   const { engine, load } = useEngine()
@@ -250,7 +250,7 @@ export function Engines({ state, live }: Props) {
         <h3>What it is good for</h3>
         <ul className="bul">
           <li>
-            <b>More data for less processor time.</b> Between two Linux machines that both run fvpnq it moved 10.5 Gbit/s with 2 processors and 11.3 with 4. WireGuard in the kernel moved 4.7 and 3.9. For the same amount of data it needed less than half the processor time.
+            <b>More data for less processor time.</b> Between two Linux machines that both run fvpnq, one stream moved about twice as much data as with WireGuard in the kernel. For the same amount of data it needed less than half the processor time.
           </li>
           <li>
             <b>Against recording.</b> Between the same two ends a post-quantum key protects against somebody who stores the traffic today to decrypt it later.

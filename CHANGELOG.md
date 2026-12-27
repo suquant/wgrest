@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `wgrest upgrade` in the first minute after a release no longer says that the list is not signed: it takes every file from the version that the list names.
+- Settings, Engines gave figures for fvpnq that its default settings do not reach. It now says what version 0.35.0 does.
 
 ## [3.0.1] - 2026-12-27
 
