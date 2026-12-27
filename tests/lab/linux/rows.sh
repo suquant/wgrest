@@ -94,7 +94,7 @@ ping_on() {
 # ping_end CLIENT ADDRESS: none may have been lost.
 ping_end() {
     within "$1" "pkill -INT -f 'ping -i 0.2 $2'; sleep 1; cat /tmp/ping-$2" >"$WORK/ping" || true
-    grep -qE ' 0% packet loss' "$WORK/ping" || fail "ping lost packets: $(tail -n 3 "$WORK/ping")"
+    unbroken "$WORK/ping" || fail "ping lost packets: $(tail -n 3 "$WORK/ping")"
 }
 
 # --- every system of the list: the line, a phone, a second init, the way out -------------------

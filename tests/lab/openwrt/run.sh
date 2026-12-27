@@ -6,6 +6,8 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(cd "$here/../../.." && pwd -P)
+# shellcheck source=../lib.sh
+. "$here/../lib.sh"
 # shellcheck source=vm.sh
 . "$here/vm.sh"
 # shellcheck source=keeper.sh

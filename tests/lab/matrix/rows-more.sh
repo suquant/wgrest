@@ -56,8 +56,9 @@ m_takeover() {
     echo "rules after the takeover:"
     rules_of
     [ -z "$(doubled)" ] || { echo "FAIL: doubled rules: $(doubled)"; return 1; }
-    on "$DEVICE" 'pkill -INT -x ping; sleep 1; tail -3 /root/kept.log' | tee "$W/kept"
-    grep -q ' 0% packet loss' "$W/kept" || said "lost over the takeover: $(grep -o '[0-9.]*% packet loss' "$W/kept")"
+    on "$DEVICE" 'pkill -INT -x ping; sleep 1; cat /root/kept.log' >"$W/kept"
+    tail -n 3 "$W/kept"
+    unbroken "$W/kept" || said "lost over the takeover: $(grep -o '[0-9.]*% packet loss' "$W/kept")"
     added_after_takeover || return 1
     on "$SERVER" 'systemctl is-enabled wg-quick@wg0 || true; wg show wg0 listen-port; wg show wg0 preshared-keys | cut -f2 | grep -vc none'
 

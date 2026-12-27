@@ -519,7 +519,7 @@ upgrade_cuts_nobody() {
     by_file "$v" "$work/newer"
     wait $! || true
     tail -n 2 "$work/$v.ping"
-    grep -q ' 0% packet loss' "$work/$v.ping"
+    unbroken "$work/$v.ping"
     wait_until 30 healthy "$v"
     [ "$(on "$v" 'pgrep -f text-engine')" = "$engine" ]
     on "$v" '/etc/init.d/wgrest enabled'
