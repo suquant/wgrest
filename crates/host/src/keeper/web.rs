@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -16,8 +16,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use wgrest_core::code::Code;
-use wgrest_core::model::{Certificate, Change, Reachable, Server};
-use wgrest_core::wire::{Answer, Do, Listen, Message, Reply, MAX_LINE};
+use wgrest_core::model::{Certificate, Change, HostName, Reachable, Server};
+use wgrest_core::wire::{Answer, Do, Listen, Message, Problem, Reply, Via, MAX_LINE};
 
 use super::{said, user, Event, From, Keeper, WEB_ROOT, WEB_USER};
 use crate::{supervise, sys};
@@ -128,8 +128,13 @@ fn read(stream: UnixStream, from: From, events: SyncSender<Event>) {
     });
 }
 
+/// The names that these settings have the page answer to, beside any address and `localhost`.
+fn names(server: &Server) -> impl Iterator<Item = &HostName> {
+    server.address.iter().chain(server.certificate.name())
+}
+
 /// The addresses that the dashboard listens on for these settings.
-fn addresses(server: &Server, inside: &[std::net::IpAddr]) -> Vec<SocketAddr> {
+fn addresses(server: &Server, inside: &[IpAddr]) -> Vec<SocketAddr> {
     if !server.web {
         return Vec::new();
     }
@@ -216,6 +221,22 @@ impl Web {
 }
 
 impl Keeper {
+    /// The connection that keeps a change, from a page that still answers afterwards: under its old
+    /// name a wrong new one would be kept, and the page would be gone with it.
+    pub(super) fn keeps_the_page(&self, via: Option<&Via>) -> Result<Option<u64>, Problem> {
+        let connection = via.map(|v| v.connection);
+        let host = via.and_then(|v| v.host.as_ref()).map(HostName::as_str);
+        let (Some(pending), Some(host)) = (&self.pending, host) else {
+            return Ok(connection);
+        };
+        let answers = host.parse::<IpAddr>().is_ok()
+            || host.eq_ignore_ascii_case("localhost")
+            || names(&pending.state.server).any(|n| n.as_str().eq_ignore_ascii_case(host));
+        answers
+            .then_some(connection)
+            .ok_or_else(|| Code::ConfirmElsewhere.into())
+    }
+
     /// Listens for the shell; only root reaches the socket.
     fn shell_socket(&self, path: &Path) -> io::Result<()> {
         let _ = std::fs::remove_file(path);
@@ -278,13 +299,7 @@ impl Keeper {
             }
         }
         // Who asked for another name has the page open under the old one.
-        let mut names = Vec::new();
-        for server in [new, old] {
-            names.extend(server.address.clone());
-            if let Certificate::Off(name) | Certificate::LetsEncrypt(name) = &server.certificate {
-                names.push(name.clone());
-            }
-        }
+        let mut names: Vec<_> = [new, old].into_iter().flat_map(names).cloned().collect();
         names.sort();
         names.dedup();
         let listen = Listen {

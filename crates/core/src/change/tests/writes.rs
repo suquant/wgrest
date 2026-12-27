@@ -704,3 +704,57 @@ fn a_file_exit() {
     assert_eq!(state.exits.len(), 1);
     assert!(!raw.files.contains_key(&BundleFile::Exit(first)));
 }
+
+#[test]
+fn a_proxy_is_kept_as_it_was_given_and_one_that_is_anybody_is_refused() {
+    let (raw, state) = two();
+    let to = |certificate| {
+        settings_edit(SettingsEdit {
+            certificate: Some(certificate),
+            ..Default::default()
+        })
+    };
+    let proxy = |from: &str| Certificate::Proxy {
+        name: "dash.example.net".parse().unwrap(),
+        from: from.parse().unwrap(),
+    };
+    for wide in ["0.0.0.0/0", "10.0.0.0/7", "::/0", "fd00::/31"] {
+        assert_eq!(
+            refused(&state, &to(proxy(wide))),
+            Code::RangeInvalid,
+            "{wide}"
+        );
+    }
+    let mut router = ctx();
+    router.facts.openwrt = true;
+    let asked = change(&state, &to(proxy("172.20.0.5/32")), &router);
+    assert_eq!(
+        asked.unwrap_err().code,
+        Code::BadRequest,
+        "no TLS on a router"
+    );
+    // `apply` reads back what it wrote.
+    let (behind, set) = apply(&raw, &state, &to(proxy("172.20.0.5/32")));
+    assert_eq!(set.server.certificate, proxy("172.20.0.5/32"));
+    // Nor does a router get one by a backup.
+    let restore = Change::Restore {
+        bundle: Box::new(behind.clone()),
+        commands: false,
+    };
+    let restored = change(&state, &restore, &router).unwrap();
+    assert_eq!(restored.server.certificate, Certificate::Own);
+
+    // A release without proxies got a certificate and left the line of the proxy where it was.
+    let mut both = behind;
+    let file = both.files.get_mut(&BundleFile::Settings).unwrap();
+    let line = "# Proxy = dash.example.net 172.20.0.5\n";
+    let text = file.expose().to_owned();
+    assert!(text.contains(line), "{text}");
+    let certificate = format!("{line}# Certificate = letsencrypt vpn.example.net\n");
+    *file = Secret::new(text.replace(line, &certificate));
+    let state = conf::state(&both).0;
+    let (out, state) = apply(&both, &state, &to(Certificate::Own));
+    assert_eq!(state.server.certificate, Certificate::Own);
+    let left = out.files[&BundleFile::Settings].expose();
+    assert!(!left.contains("Proxy"), "{left}");
+}

@@ -663,23 +663,6 @@ fn lock_taken(app: &App) -> usize {
 }
 
 #[test]
-fn the_name_of_a_certificate_or_a_proxy_is_answered() {
-    for certificate in [
-        Certificate::LetsEncrypt("vpn.example.net".parse().unwrap()),
-        Certificate::Off("vpn.example.net".parse().unwrap()),
-    ] {
-        let config = Config::from(&Listen {
-            sockets: Vec::new(),
-            names: Vec::new(),
-            certificate,
-            inside: Vec::new(),
-            security_notice: false,
-        });
-        assert!(answers_to("vpn.example.net", &config.names), "{config:?}");
-    }
-}
-
-#[test]
 fn what_is_served_is_what_the_api_describes() {
     let text = include_str!("../../../../api/openapi.json");
     let api: serde_json::Value = serde_json::from_str(text).unwrap();
@@ -798,3 +781,4 @@ mod tls {
     }
 }
 mod confirm;
+mod proxy;

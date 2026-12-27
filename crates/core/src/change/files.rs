@@ -5,8 +5,8 @@ use super::refuse;
 use crate::code::{Code, Value};
 use crate::conf::{self, Used};
 use crate::model::{
-    AdminLogin, Admission, Bundle, FoundFile, Hash, IfName, Network, Refusal, Setup, StartedBy,
-    State,
+    AdminLogin, Admission, Bundle, Certificate, FoundFile, Hash, IfName, Network, Refusal, Setup,
+    StartedBy, State,
 };
 use crate::wire::Ctx;
 
@@ -98,6 +98,10 @@ pub(super) fn restore(state: &State, bundle: &Bundle, ctx: &Ctx) -> Result<State
         // What started the file is a fact of this disk.
         let here = state.networks.iter().find(|n| n.name == net.name);
         net.adopted = here.map_or(StartedBy::Nothing, |n| n.adopted);
+    }
+    // A router has no TLS, and another machine gets no plain HTTP.
+    if ctx.facts.openwrt && matches!(new.server.certificate, Certificate::Proxy { .. }) {
+        new.server.certificate = Certificate::Own;
     }
     new.server.engine_seq = new.server.engine_seq.max(state.server.engine_seq);
     once(state, &mut new);

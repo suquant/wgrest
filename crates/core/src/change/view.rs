@@ -3,7 +3,7 @@
 
 use std::net::IpAddr;
 
-use crate::model::{Admission, Certificate, Device, Exit, Server, State};
+use crate::model::{Admission, Device, Exit, Server, State};
 use crate::tunnel::IpNet;
 use crate::wire::{Edit, EditKind, Facts, WayIn};
 
@@ -38,10 +38,7 @@ fn routed(state: &State, local: bool) -> Vec<IpNet> {
 /// Whether the page is open under a name that it no longer answers to. A bare address and the
 /// name of the certificate always work.
 fn renamed(was: &Server, is: &Server) -> bool {
-    let kept = match &is.certificate {
-        Certificate::LetsEncrypt(name) | Certificate::Off(name) => Some(name),
-        Certificate::Own => None,
-    };
+    let kept = is.certificate.name();
     let name = was.address.as_ref();
     name.is_some_and(|n| n.as_str().parse::<IpAddr>().is_err())
         && name != is.address.as_ref()

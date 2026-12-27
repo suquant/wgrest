@@ -292,6 +292,16 @@ test('a change that was kept is never called undone', async ({ page, request }) 
   await expect(page.getByText('The change was undone.', { exact: false })).toHaveCount(0)
 })
 
+test('a change is not offered for keeping under a name that it takes away', async ({ page, request }) => {
+  await logIn(page, 'http://plain.test:8781')
+  const banner = page.locator('.banner', { hasText: 'This change undoes itself' })
+  await world(request, { server: { address: 'new.example.net' }, live: { confirm: { id: 'c', until: 1798102860 } } })
+  await expect(banner).toContainText('no longer answers at plain.test. Open it at new.example.net')
+  await expect(banner.getByRole('button')).toHaveCount(0)
+  await world(request, { server: { address: 'plain.test' } })
+  await expect(banner.getByRole('button', { name: 'Keep the change' })).toBeVisible()
+})
+
 test('a change nobody kept is called undone', async ({ page, request }) => {
   await logIn(page)
   await world(request, { live: { confirm: { id: 'c', until: 1798102860 } } })
@@ -610,3 +620,38 @@ test('the theme is a line of the list, its three choices side by side', async ({
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
+
+test('a proxy is set by its address, and the way back is the certificate of the server itself', async ({ page, request }) => {
+  const asked = async () => {
+    const seen = (await (await request.get('/__seen')).json()) as { method: string; path: string; body: string }[]
+    return seen.filter((s) => s.method === 'PATCH' && s.path === '/settings').map((s) => JSON.parse(s.body))
+  }
+  await logIn(page)
+  await open(page, '/settings')
+  await page.getByRole('button', { name: 'Change certificate' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('radio')).toHaveCount(2)
+  await dialog.getByRole('radio', { name: 'That of a proxy' }).check()
+  await expect(dialog.getByRole('radio', { name: 'That of a proxy' })).toBeFocused()
+  await dialog.getByLabel('Name of the page').fill('dash.example.net')
+  await dialog.getByLabel('IP address').fill('traefik')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toContainText('Type the IP address of the proxy, not its name')
+  expect(await asked()).toEqual([])
+  await sound(page, 'Certificate, a proxy')
+  await dialog.getByLabel('IP address').fill('172.20.0.5')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+  const certificate = { proxy: { name: 'dash.example.net', from: '172.20.0.5/32' } }
+  expect(await asked()).toEqual([{ certificate }])
+
+  await world(request, { server: { certificate } })
+  await expect(page.locator('main')).toContainText('dash.example.net, behind a proxy at 172.20.0.5')
+  await page.getByRole('button', { name: 'Change certificate' }).click()
+  await expect(dialog.getByLabel('IP address')).toHaveValue('172.20.0.5/32')
+  await dialog.getByRole('radio', { name: "The server's own" }).check()
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect((await asked())[1]).toEqual({ certificate: 'own' })
+})

@@ -97,6 +97,9 @@ fn the_name_under_which_the_page_is_open() {
     let kept = || Certificate::LetsEncrypt("old.example.net".parse().unwrap());
     let [old, new] = ["old.example.net", "new.example.net"].map(|n| named(n, kept()));
     assert!(!risk(&old, &new, &from_office()));
+    let behind = || Certificate::proxy("old.example.net 172.20.0.5").unwrap();
+    let [old, new] = ["old.example.net", "new.example.net"].map(|n| named(n, behind()));
+    assert!(!risk(&old, &new, &from_office()));
 }
 
 /// Every change that the table in the parent does not have: from the shell, from the phone it

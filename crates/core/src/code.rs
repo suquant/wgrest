@@ -202,6 +202,8 @@ codes! {
     Busy = "busy" Some(409),
     /// Another program has the port of the dashboard. Only a fault.
     PagePortTaken = "page_port_taken" None,
+    /// The page is open at a name that the waiting change takes away.
+    ConfirmElsewhere = "confirm_elsewhere" Some(409),
 }
 
 // By hand: the derived one is 30 KB on a router.

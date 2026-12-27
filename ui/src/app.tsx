@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
-import { ago, changedWords, checkWords, clock, deviceStop, notices, route as routeLine, sentence, serverFault } from './lib/derive.ts'
+import { ago, changedWords, checkWords, clock, deviceStop, elsewhere, notices, route as routeLine, sentence, serverFault } from './lib/derive.ts'
 import type { S, Stop, Values } from './lib/derive.ts'
 import { act, connect, quick, reconnect, refresh, set, useStore } from './store.ts'
 import type { Snap } from './store.ts'
@@ -186,18 +186,21 @@ function Banners({ snap, state, live, now, route }: Props & { snap: Snap }) {
   }, [confirm?.id])
   if (confirm) {
     const left = Math.max(0, Math.round(confirm.until - now))
+    const there = elsewhere(state.server, location.hostname)
     banners.push(
       <Banner
         key="confirm"
         s="warn"
         acts={
-          <Button kind="main" onClick={() => quick(act('POST', '/confirm', { id: confirm.id }), 'Kept')}>
-            Keep the change
-          </Button>
+          !there && (
+            <Button kind="main" onClick={() => quick(act('POST', '/confirm', { id: confirm.id }), 'Kept')}>
+              Keep the change
+            </Button>
+          )
         }
       >
         <p>
-          This change undoes itself in 0:{String(left).padStart(2, '0')}. If you can read this, the new address works. Keep it, or do nothing and the old one comes back.
+          This change undoes itself in 0:{String(left).padStart(2, '0')}. {there ? `With it the page no longer answers at ${location.hostname}. Open it at ${there} and keep the change there` : 'If you can read this, the new address works. Keep it'}, or do nothing and the old one comes back.
         </p>
       </Banner>,
     )

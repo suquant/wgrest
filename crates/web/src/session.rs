@@ -52,12 +52,13 @@ fn auth(headers: &HeaderMap) -> Option<Auth> {
     })
 }
 
-/// What the keeper is told of a request. A forwarded address counts only from a proxy on this
-/// machine, and of its list only the last entry, which the proxy itself added.
+/// What the keeper is told of a request. A forwarded address counts only from a proxy (on this
+/// machine, or in the range that was named), and of its list only the last entry, which the proxy
+/// itself added.
 pub(crate) fn via(app: &App, peer: Peer, headers: &HeaderMap) -> Via {
     let config = app.config();
     let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
-    let ip: Option<IpAddr> = if config.proxied && peer.ip.is_loopback() {
+    let ip: Option<IpAddr> = if config.is_proxy(peer.ip) {
         let mut lines = headers.get_all("x-forwarded-for").into_iter();
         let last = lines.next_back().and_then(|v| v.to_str().ok());
         last.and_then(|list| list.rsplit(',').next()?.trim().parse().ok())

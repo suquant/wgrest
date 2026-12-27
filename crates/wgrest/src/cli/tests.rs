@@ -333,6 +333,45 @@ fn the_settings_of_init_come_from_the_file_and_the_environment_but_a_password_on
     assert!(init::read(&none, &env, false).is_err());
     let given = init::read(&none, &env, true).unwrap().given;
     assert_eq!(given.as_ref().map(|p| p.expose()), Some("x"));
+
+    let text = "[Server]\n# Proxy = dash.example.net 172.20.0.5\n";
+    let file = init::parse(text).unwrap().proxy;
+    assert_eq!(file.as_deref(), Some("dash.example.net 172.20.0.5"));
+    let env = |name: &str| (name == "WGREST_PROXY").then(|| "d.example.net ::1".to_owned());
+    assert_eq!(
+        init::read(&none, &env, false).unwrap().proxy.as_deref(),
+        Some("d.example.net ::1")
+    );
+}
+
+#[test]
+fn init_sets_a_proxy_only_where_the_certificate_is_the_servers_own() {
+    let settings = init::parse("[Server]\nProxy = dash.example.net 172.20.0.5\n").unwrap();
+    let here = empty_server();
+    let own = fake("proxy", &[], |_| {});
+    let run = || initialised(&own, &settings, &here);
+    assert!(run().contains("proxy is set"));
+    assert_eq!(run(), "");
+    let link = said(&own, "setup-link");
+    assert!(link.contains("https://dash.example.net/welcome#"), "{link}");
+    // The browser sees the proxy's certificate, not this server's.
+    assert!(!link.contains("ingerprint"), "{link}");
+
+    // A link that names the proxy says nothing of this server's private address.
+    let private = fake("proxy-private", &[], |json| {
+        json["state"]["server"]["address"] = serde_json::json!("192.168.1.5");
+        json["state"]["server"]["certificate"] = serde_json::json!(
+            {"proxy": {"name": "dash.example.net", "from": "172.20.0.5/32"}}
+        );
+    });
+    let link = said(&private, "setup-link");
+    assert!(!link.contains("private"), "{link}");
+
+    let trusted = fake("proxy-kept", &[], |json| {
+        json["state"]["server"]["certificate"] =
+            serde_json::json!({"lets_encrypt": "vpn.example.net"});
+    });
+    assert_eq!(initialised(&trusted, &settings, &here), "");
 }
 
 /// Answers every ask with this code.
@@ -640,12 +679,20 @@ fn a_preset_password_reaches_the_keeper_and_is_gone_from_the_file() {
 }
 
 #[test]
-fn a_container_presets_the_password_of_its_environment() {
+fn a_container_presets_the_password_of_its_environment_also_beside_a_wrong_proxy() {
     let fake = fake("given", &[], no_networks);
     let here = empty_server();
-    let env = |name: &str| (name == "WGREST_PASSWORD").then(|| " kept as it is ".to_owned());
+    let env = |name: &str| match name {
+        "WGREST_PASSWORD" => Some(" kept as it is ".to_owned()),
+        // The name of a container, not its address.
+        "WGREST_PROXY" => Some("dash.example.net traefik".to_owned()),
+        _ => None,
+    };
     let settings = init::read(&here.setup, &env, true).unwrap();
-    initialised(&fake, &settings, &here);
+    let (mut reader, mut out) = (std::io::empty(), Vec::new());
+    let mut shell = super::Shell::new(&fake.socket, &mut reader, &mut out);
+    let said = init::run(&mut shell, &settings, &here).unwrap_err();
+    assert!(format!("{said:?}").contains("WGREST_PROXY="), "{said:?}");
     let state = state_of(&fake);
     assert_eq!(state["admins"][0]["name"], "admin");
     assert_eq!(state["networks"].as_array().unwrap().len(), 1);

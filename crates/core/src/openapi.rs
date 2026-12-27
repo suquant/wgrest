@@ -107,7 +107,7 @@ fn routes() -> Vec<Route> {
         route("get", "/api/v1/live", None, Some(of::<Live>), ""),
         route("get", "/api/v1/events", None, Some(of::<Live>), ""),
         route("get", "/api/v1/log", None, Some(list::<LogEntry>), ""),
-        route("post", "/api/v1/confirm", Some(of::<ConfirmAsk>), written, "confirm_gone"),
+        route("post", "/api/v1/confirm", Some(of::<ConfirmAsk>), written, "confirm_gone confirm_elsewhere"),
         route("post", "/api/v1/devices", Some(of::<NewDevice>), written, DEVICE),
         route("patch", "/api/v1/devices/{id}", Some(of::<DeviceEdit>), written, DEVICE),
         route("delete", "/api/v1/devices/{id}", None, written, "date_past"),

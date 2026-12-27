@@ -19,6 +19,7 @@
  "clock_unsure": "The server's clock cannot be trusted, so no device is ended.",
  "code_needed": "Enter the code from your app.",
  "code_wrong": "This code is wrong or too old. Try the next one.",
+ "confirm_elsewhere": "The new settings do not answer at this name. Open the page at the new one and keep the change there, or let it undo itself.",
  "confirm_gone": "Too late. The old settings are already back.",
  "date_past": "Choose a date in the future.",
  "disk_full": "The server's disk is full. Nothing was saved.",

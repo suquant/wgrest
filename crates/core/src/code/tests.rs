@@ -14,7 +14,7 @@ backup_newer disk_full package_owns_routing password_short engine_stopped module
 no_packets no_public_address forwarding_off dropped_by nat_missing address_clash exit_no_answer \
 exit_connecting dns_no_answer large_packets_lost server_offline kept_removing route_left_out \
 clock_unsure certificate_expiring link_needed exit_limit refused_in_app not_possible_here busy \
-page_port_taken";
+page_port_taken confirm_elsewhere";
 
 #[test]
 fn every_code_has_its_word() {

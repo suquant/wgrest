@@ -3,7 +3,8 @@
 
 use wgrest_core::code::Code;
 use wgrest_core::model::{
-    Change, Etag, Hash, HostName, Name, PasswordHash, Refusal, Secret, SettingsEdit, TwoStep,
+    Certificate, Change, Etag, Hash, HostName, Name, PasswordHash, Refusal, Secret, SettingsEdit,
+    TwoStep,
 };
 use wgrest_core::wire::{
     Answer, Auth, ClientKind, DeviceFile, LinkKind, LinkUse, LinkUsed, Login, NewPassword,
@@ -171,7 +172,11 @@ impl Keeper {
         let Some(address) = host.filter(usable) else {
             return;
         };
-        if self.want.server.address.is_some() {
+        // Nor the name of a proxy, which may be on a machine that no device can reach.
+        let server = &self.want.server;
+        let proxy = matches!(&server.certificate, Certificate::Proxy { name, .. }
+            if name.as_str().eq_ignore_ascii_case(address.as_str()));
+        if proxy || server.address.is_some() {
             return;
         }
         let edit = SettingsEdit {

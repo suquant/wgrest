@@ -27,6 +27,14 @@ text, and the keeper checks the login of every message.
 - "Reachable from: Only through the VPN" stops the page answering anybody else.
 - Before login no answer names the product or its version.
 
+## A proxy
+
+`Proxy = NAME FROM` believes `X-Forwarded-For` from `FROM` alone, and of it only the
+last entry, which the proxy added. Whoever can connect from `FROM` can claim any address: to get
+past the wait after wrong passwords, or to pass for a device of the VPN. With the range of a whole
+Docker network that is every container in it, and whatever comes through Docker's own gateway
+address. So name the proxy's own address, or do not publish the page's port.
+
 ## An attacker who owns the web process
 
 | Can | Cannot |

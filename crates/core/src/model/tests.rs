@@ -253,6 +253,10 @@ fn settings_values() {
         r#"{"lets_encrypt":"vpn.example.net"}"#,
     );
     pinned(&Certificate::Off(host), r#"{"off":"vpn.example.net"}"#);
+    pinned(
+        &Certificate::proxy("dash.example.net 172.20.0.5").unwrap(),
+        r#"{"proxy":{"name":"dash.example.net","from":"172.20.0.5/32"}}"#,
+    );
     pinned(&Reachable::Vpn, r#""vpn""#);
     pinned(&EngineKind::Fvpnq, r#""fvpnq""#);
     pinned(&LanMode::Routed, r#""routed""#);
@@ -277,4 +281,35 @@ fn a_bundle_keeps_what_it_does_not_know_and_refuses_what_it_must() {
         refused::<BundleFile>(&format!("\"{name}\""));
     }
     refused::<Bundle>(&json.replace("\"format\":1", "\"format\":2"));
+}
+
+#[test]
+fn a_proxy_is_a_name_and_a_range_that_does_not_take_in_the_internet() {
+    let from = |words: &str| match Certificate::proxy(words) {
+        Ok(Certificate::Proxy { from, .. }) => Ok(from.to_string()),
+        Ok(other) => panic!("{other:?}"),
+        Err(e) => Err(e),
+    };
+    for (words, range) in [
+        ("d.example.net 172.20.0.5", "172.20.0.5/32"),
+        ("d.example.net  172.20.0.0/16", "172.20.0.0/16"),
+        ("192.0.2.1 10.0.0.0/8", "10.0.0.0/8"),
+        ("d.example.net fd00::5", "fd00::5/128"),
+        ("d.example.net fd00::/32", "fd00::/32"),
+    ] {
+        assert_eq!(from(words).as_deref(), Ok(range), "{words}");
+    }
+    for words in [
+        "d.example.net 0.0.0.0/0",
+        "d.example.net 10.0.0.0/7",
+        "d.example.net ::/0",
+        "d.example.net fd00::/31",
+        "d.example.net 172.20.0.5/33",
+        "d.example.net proxy",
+        "d.example.net",
+        "d.example.net 172.20.0.5 172.20.0.6",
+    ] {
+        assert_eq!(from(words), Err(Code::RangeInvalid), "{words}");
+    }
+    assert_eq!(from("-x 172.20.0.5"), Err(Code::AddressInvalid));
 }

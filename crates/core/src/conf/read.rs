@@ -334,6 +334,12 @@ fn server(block: &Block, server: &mut Server) -> Line<()> {
             _ => return Err(bad(s.line)),
         };
     }
+    // A key of its own, so that a release without proxies reads the rest of the file. That one
+    // also leaves it there when it gets a certificate, which then is the newer choice.
+    let proxy = block.own("proxy");
+    if let Some(s) = proxy.filter(|_| server.certificate == Certificate::Own) {
+        server.certificate = Certificate::proxy(&s.value).map_err(|_| bad(s.line))?;
+    }
     match block.own("dns") {
         None => {}
         Some(s) if s.value == "server" => server.dns = ServerDns::Server,

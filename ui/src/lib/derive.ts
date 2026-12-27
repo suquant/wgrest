@@ -346,3 +346,28 @@ export function route(state: S['StateDoc'], live: S['Live']): Route {
   }
   return { stops, branches }
 }
+
+/** What the row Certificate says; nothing for the server's own. */
+export function certificate(c: S['Certificate']) {
+  if (c === 'own') return
+  if ('lets_encrypt' in c) return c.lets_encrypt
+  if ('off' in c) return c.off
+  const { name, from } = c.proxy
+  return `${name}, behind a proxy at ${from.replace(from.includes(':') ? /\/128$/ : /\/32$/, '')}`
+}
+
+/** A typed address as the range of it alone; nothing for a name, or for a range too wide to be one proxy's. */
+export function range(from: string) {
+  const [ip = '', bits] = from.split('/')
+  const six = ip.includes(':')
+  if (!(six ? /^[\da-f:.]+$/i : /^[\d.]+$/).test(ip) || Number(bits ?? 128) < (six ? 32 : 8)) return
+  return bits ? from : `${ip}/${six ? 128 : 32}`
+}
+
+/** Where the page is with these settings, when it does not answer at this name. */
+export function elsewhere(s: S['ServerDoc'], host: string) {
+  const c = s.certificate
+  const name = c === 'own' ? undefined : 'lets_encrypt' in c ? c.lets_encrypt : 'off' in c ? c.off : c.proxy.name
+  const answers = /^[\d.]+$|:|^localhost$/.test(host) || [s.address, name].some((n) => n?.toLowerCase() === host)
+  return answers ? undefined : (name ?? s.address ?? "the server's IP address")
+}

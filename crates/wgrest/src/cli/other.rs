@@ -161,7 +161,7 @@ pub fn restore(shell: &mut Shell, rest: &[String]) -> Done {
 
 /// Where the dashboard is, as a link starts.
 pub fn base_url(server: &ServerDoc) -> String {
-    if let Certificate::Off(name) = &server.certificate {
+    if let Certificate::Off(name) | Certificate::Proxy { name, .. } = &server.certificate {
         return format!("https://{name}");
     }
     let host = match &server.address {
@@ -219,14 +219,17 @@ pub fn setup_link(shell: &mut Shell, rest: &[String]) -> Done {
         base_url(server),
         link.expose()
     ))?;
-    if server
-        .address
-        .as_ref()
-        .is_some_and(|a| private(&a.to_string()))
+    // Behind a proxy the link names the proxy, and the browser is shown its certificate.
+    let behind = matches!(server.certificate, Certificate::Proxy { .. });
+    if !behind
+        && server
+            .address
+            .as_ref()
+            .is_some_and(|a| private(&a.to_string()))
     {
         shell.say("That address is private: from outside, use the address you typed for ssh.")?;
     }
-    if let Some(served) = &server.served {
+    if let Some(served) = server.served.as_ref().filter(|_| !behind) {
         shell.say(format_args!(
             "The browser will warn about the server's own certificate. Its fingerprint: {}",
             words::clean(&served.fingerprint)

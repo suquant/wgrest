@@ -184,7 +184,7 @@ A refused call has a fitting status and a body with a code, and no sentence:
 | 401 | `login_needed`, `login_wrong`, `code_needed`, `code_wrong` |
 | 403 | `password_again`, `needs_https` |
 | 404 | `not_found` |
-| 409 | `name_taken`, `change_pending`, `engine_missing`, `last_admin` |
+| 409 | `name_taken`, `change_pending`, `engine_missing`, `last_admin`, `confirm_elsewhere` |
 | 410 | `link_gone`, `confirm_gone` |
 | 412, 428 | `changed_meanwhile`, `etag_needed` |
 | 413 | `too_large` |
@@ -207,7 +207,9 @@ none.
 A change that could cut off the one who asks, such as a new port for the network they came
 through, is applied but not saved. The answer carries `confirm: {id, until}`. Call
 `POST /api/v1/confirm` with `{"id":...}` on a new connection within 60 seconds, or the old
-settings come back. A token may skip this with `?confirm=now`:
+settings come back. If the change takes away the name that you call the server by, confirm at its new
+name or its IP address: at the old one the answer is 409 `confirm_elsewhere`. A token may skip all this
+with `?confirm=now`:
 
 ```sh
 curl -sS -X PATCH "$S/api/v1/networks/wg0?confirm=now" -H "$AUTH" -H "Origin: $S" -H "$JSON" \
@@ -218,6 +220,11 @@ Until then other changes answer `change_pending`. Removing an admin or a token, 
 setup link for an admin do not wait: they undo the waiting change first.
 
 After a change of port every device needs the new one in its file.
+
+## A proxy in another container
+
+`PATCH /api/v1/settings` with `{"certificate":{"proxy":{"name":"dash.example.net","from":"172.20.0.5/32"}}}`;
+`from` is a range, at most a `/8` of IPv4 or a `/32` of IPv6. See [behind a proxy](install.md#behind-a-proxy).
 
 ## All routes
 

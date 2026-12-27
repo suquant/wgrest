@@ -208,6 +208,8 @@ ok "a cut download does nothing, at every line"
 # --- machines with systemd ------------------------------------------------------------------
 # shellcheck source=rows.sh
 source "$HERE/rows.sh"
+# shellcheck source=rows-proxy.sh
+source "$HERE/rows-proxy.sh"
 
 grep -qxF "$LINE" "$ROOT/packaging/host-kit/first-boot.sh" &&
     grep -qxF "  - $LINE" "$ROOT/packaging/host-kit/cloud-init.yaml" &&

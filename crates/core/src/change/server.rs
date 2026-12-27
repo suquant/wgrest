@@ -32,6 +32,13 @@ pub(super) fn settings(state: &mut State, tag: Etag, edit: &SettingsEdit, ctx: &
             return Err(refuse(Code::BadRequest, "new_device_exit"));
         }
     }
+    if let Some(certificate) = &edit.certificate {
+        // OpenWrt has no TLS, and another machine gets no plain HTTP.
+        if matches!(certificate, Certificate::Proxy { .. }) && ctx.facts.openwrt {
+            return Err(refuse(Code::BadRequest, "certificate"));
+        }
+        certificate.check().map_err(|c| refuse(c, "certificate"))?;
+    }
     let server = &mut state.server;
     if let Some(address) = &edit.address {
         server.address = Some(address.clone());

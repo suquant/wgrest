@@ -68,7 +68,7 @@ export function useTry() {
       setBusy(false)
     }
   }
-  return { busy, wrong, run }
+  return { busy, wrong, run, clear: () => setWrong(undefined) }
 }
 
 export function Form({ submit, children, className = 'stack', ...rest }: Omit<ComponentProps<'form'>, 'onSubmit'> & { submit: (data: FormData) => void; wrong?: Wrong }) {
@@ -271,7 +271,8 @@ export function Ask({ title, children, yes, no = 'Cancel', busy, danger, sheet, 
   )
   return (
     <Dialog title={title} close={close} sheet={sheet}>
-      <Form wrong={t.wrong} submit={(data) => void t.run(async () => {
+      {/* Another choice has other fields: a refusal of the last one is not about them. */}
+      <Form wrong={t.wrong} onChange={(e) => (e.target as Partial<HTMLInputElement>).type === 'radio' && t.clear()} submit={(data) => void t.run(async () => {
         await submit(data)
         close()
       })}>

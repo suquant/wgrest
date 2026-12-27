@@ -143,6 +143,19 @@ pub(crate) fn server(server: &Server) -> Vec<Field> {
         Certificate::Own => None,
         Certificate::LetsEncrypt(name) => Some(format!("letsencrypt {name}")),
         Certificate::Off(name) => Some(format!("off {name}")),
+        // A key of its own, below.
+        Certificate::Proxy { .. } => None,
+    };
+    let proxy = match &server.certificate {
+        Certificate::Proxy { name, from } => {
+            let one = if from.addr().is_ipv4() { 32 } else { 128 };
+            Some(if from.prefix() == one {
+                format!("{name} {}", from.addr())
+            } else {
+                format!("{name} {from}")
+            })
+        }
+        _ => None,
     };
     let switch = |on: bool, at_default: bool| {
         (on != at_default).then(|| if on { "on" } else { "off" }.to_owned())
@@ -153,6 +166,7 @@ pub(crate) fn server(server: &Server) -> Vec<Field> {
             "Listen",
             (server.listen != default.listen).then(|| server.listen.to_string()),
         ),
+        ours("Proxy", proxy),
         ours(
             "Reachable",
             (server.reachable == Reachable::Vpn).then(|| "vpn".to_owned()),

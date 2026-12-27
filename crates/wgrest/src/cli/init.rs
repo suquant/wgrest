@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use wgrest_core::code::{Code, Value, Values};
 use wgrest_core::conf;
-use wgrest_core::model::{Change, Etag, Network, NewNetwork, Secret, SettingsEdit};
+use wgrest_core::model::{Certificate, Change, Etag, Network, NewNetwork, Secret, SettingsEdit};
 use wgrest_core::wire::{Answer, ChangeAsk, Do, PresetAsk};
 
 use super::shell::{Done, Fail, Shell};
@@ -30,6 +30,8 @@ pub struct Settings {
     pub port: Option<String>,
     /// `WGREST_RANGE`, or `Address` under `[Interface]`.
     pub range: Option<String>,
+    /// `WGREST_PROXY`, or `Proxy` under `[Server]`.
+    pub proxy: Option<String>,
     /// `Name` under `[Admin]`: from the file only.
     pub admin: Option<String>,
     /// `Password` under `[Admin]`: gone from the file once the keeper has it.
@@ -199,6 +201,7 @@ pub fn parse(text: &str) -> Result<Settings, usize> {
         let value = Some(value.trim().to_owned()).filter(|v| !v.is_empty());
         match (block, key.trim()) {
             ("[Server]", "Address") => settings.address = value,
+            ("[Server]", "Proxy") => settings.proxy = value,
             ("[Interface]", "ListenPort") => settings.port = value,
             ("[Interface]", "Address") => settings.range = value,
             ("[Admin]", "Name") => settings.admin = value,
@@ -239,6 +242,7 @@ pub fn read(
         ("WGREST_ADDRESS", &mut settings.address),
         ("WGREST_PORT", &mut settings.port),
         ("WGREST_RANGE", &mut settings.range),
+        ("WGREST_PROXY", &mut settings.proxy),
     ] {
         if let Some(value) = env(name).filter(|v| !v.is_empty()) {
             *into = Some(value);
@@ -260,6 +264,10 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
         .as_deref()
         .map(|r| serde_json::from_value(r.into()).map_err(|_| Fail::from(Code::RangeInvalid)))
         .transpose()?;
+    // A wrong one costs neither the network nor the first login: it is said at the end.
+    let proxy = settings.proxy.as_deref().map(Certificate::proxy);
+    let wrong = matches!(proxy, Some(Err(_)));
+    let proxy = proxy.and_then(Result::ok);
     let state = shell.state()?;
     // Behind a router or a cloud's NAT nobody here knows it; then the first login by the page sets it.
     let own = state.server.leaves_from.filter(|_| address.is_none());
@@ -267,17 +275,26 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
         Some(own) => Some(own.to_string().parse()?),
         None => address,
     };
-    if state.server.address.is_none() && address.is_some() {
+    let address = address.filter(|_| state.server.address.is_none());
+    let certificate = proxy.filter(|_| state.server.certificate == Certificate::Own);
+    let (addressed, behind) = (address.is_some(), certificate.is_some());
+    if addressed || behind {
         let edit = SettingsEdit {
             address,
+            certificate,
             ..Default::default()
         };
         let etag = Etag::Is(state.server.etag);
         change(shell, Change::EditSettings { etag, edit })?;
+    }
+    if addressed {
         match own {
             Some(own) => shell.say(format_args!("Devices will reach this server at {own}."))?,
             None => shell.say("The address is set.")?,
         }
+    }
+    if behind {
+        shell.say("The proxy is set.")?;
     }
     // A network of our own would sit on a port that nothing in front of this server lets in,
     // so it is made only for whoever names a port or a range.
@@ -328,6 +345,13 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
         if filed {
             forget_password(&here.setup)?;
         }
+    }
+    if wrong {
+        return Err(Fail::Said(
+            "The proxy is not set. It needs the page's name and the IP address that the proxy \
+             connects from, as WGREST_PROXY=\"dash.example.net 172.20.0.5\"."
+                .to_owned(),
+        ));
     }
     Ok(())
 }

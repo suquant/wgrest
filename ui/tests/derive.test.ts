@@ -207,3 +207,30 @@ test('a line that cannot be read is said on top of the page, with its file and l
   assert.equal(d.changedWords(changed), 'Line 7 of wg0.conf cannot be read. Nothing was changed.')
   assert.match(d.changedWords({ file: 'wg0', at: now, edits: [], broken: null } as never), /^wg0\.conf was changed outside wgrest at \d\d:\d\d\.$/)
 })
+
+test('a proxy is said by its name and where it connects from, and typed with or without a range', () => {
+  const behind = (from: string) => d.certificate({ proxy: { name: 'dash.example.net', from } })
+  assert.equal(behind('172.20.0.5/32'), 'dash.example.net, behind a proxy at 172.20.0.5')
+  assert.equal(behind('fd00::5/128'), 'dash.example.net, behind a proxy at fd00::5')
+  assert.equal(behind('fd00::/32'), 'dash.example.net, behind a proxy at fd00::/32')
+  assert.equal(d.certificate({ lets_encrypt: 'vpn.example.net' }), 'vpn.example.net')
+  assert.equal(d.certificate({ off: 'vpn.example.net' }), 'vpn.example.net')
+  assert.equal(d.certificate('own'), undefined)
+  assert.equal(d.range('172.20.0.5'), '172.20.0.5/32')
+  assert.equal(d.range('fd00::5'), 'fd00::5/128')
+  assert.equal(d.range('172.20.0.0/16'), '172.20.0.0/16')
+  assert.equal(d.range('10.0.0.0/7'), undefined)
+  assert.equal(d.range('fd00::/31'), undefined)
+  // A container's name is no address.
+  assert.equal(d.range('traefik'), undefined)
+})
+
+test('a change that takes the name of the page away says where it is then', () => {
+  const at = (address: string | null, certificate: unknown) => ({ address, certificate }) as never
+  const proxy = { proxy: { name: 'dash.example.net', from: '172.20.0.5/32' } }
+  for (const host of ['192.0.2.1', '[fd00::1]', 'localhost', 'dash.example.net', 'vpn.example.net'])
+    assert.equal(d.elsewhere(at('VPN.example.net', proxy), host), undefined, host)
+  assert.equal(d.elsewhere(at('vpn.example.net', proxy), 'old.example.net'), 'dash.example.net')
+  assert.equal(d.elsewhere(at('vpn.example.net', 'own'), 'dash.example.net'), 'vpn.example.net')
+  assert.equal(d.elsewhere(at(null, 'own'), 'dash.example.net'), "the server's IP address")
+})

@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
 use crate::code::Code;
+use crate::model::Certificate;
+use crate::tunnel::IpNet;
 
 /// Makes the types whose JSON is a string appear as one in the schema.
 macro_rules! string_schema {
@@ -128,6 +130,47 @@ checked_text!(
                         .all(|b| b.is_ascii_alphanumeric() || b == b'-')
             }))
 );
+
+impl Certificate {
+    /// `NAME FROM`, as `Proxy =` in the files and `WGREST_PROXY` have it. FROM is an address
+    /// or a range.
+    pub fn proxy(words: &str) -> Result<Self, Code> {
+        let mut words = words.split_whitespace();
+        let (Some(name), Some(from), None) = (words.next(), words.next(), words.next()) else {
+            return Err(Code::RangeInvalid);
+        };
+        let from = match from.parse::<IpAddr>() {
+            Ok(one) => IpNet::new(one, if one.is_ipv4() { 32 } else { 128 })?,
+            Err(_) => from.parse()?,
+        };
+        let proxy = Self::Proxy {
+            name: name.parse()?,
+            from,
+        };
+        proxy.check()?;
+        Ok(proxy)
+    }
+
+    /// The name that the page is opened at, where the certificate has one.
+    pub fn name(&self) -> Option<&HostName> {
+        match self {
+            Self::Own => None,
+            Self::LetsEncrypt(name) | Self::Off(name) | Self::Proxy { name, .. } => Some(name),
+        }
+    }
+
+    /// A proxy's range that takes in much of the internet would let anybody claim any address.
+    pub fn check(&self) -> Result<(), Code> {
+        match self {
+            Self::Proxy { from, .. }
+                if from.prefix() < if from.addr().is_ipv4() { 8 } else { 32 } =>
+            {
+                Err(Code::RangeInvalid)
+            }
+            _ => Ok(()),
+        }
+    }
+}
 
 checked_text!(
     /// A ForestVPN place: `smart` or the id of one.

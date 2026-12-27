@@ -360,6 +360,33 @@
               "off"
             ],
             "type": "object"
+          },
+          {
+            "description": "Served as `Own`, for a proxy in another container or machine.",
+            "properties": {
+              "proxy": {
+                "description": "Served as `Own`, for a proxy in another container or machine.",
+                "properties": {
+                  "from": {
+                    "$ref": "#/components/schemas/IpNet",
+                    "description": "Where the proxy connects from; whoever is in it is believed about addresses."
+                  },
+                  "name": {
+                    "$ref": "#/components/schemas/HostName",
+                    "description": "The page's name at the proxy."
+                  }
+                },
+                "required": [
+                  "name",
+                  "from"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "proxy"
+            ],
+            "type": "object"
           }
         ]
       },
@@ -726,7 +753,8 @@
           "refused_in_app",
           "not_possible_here",
           "busy",
-          "page_port_taken"
+          "page_port_taken",
+          "confirm_elsewhere"
         ],
         "type": "string"
       },
@@ -3995,7 +4023,8 @@
           }
         },
         "x-codes": [
-          "confirm_gone"
+          "confirm_gone",
+          "confirm_elsewhere"
         ]
       }
     },

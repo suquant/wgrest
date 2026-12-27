@@ -55,6 +55,8 @@ pub(crate) struct Config {
     pub(crate) names: Vec<HostName>,
     /// A proxy in front serves the page over HTTPS.
     pub(crate) proxied: bool,
+    /// Where a proxy on another machine connects from, over TLS as anybody does.
+    pub(crate) proxy_from: Option<IpNet>,
     /// The sockets speak TLS.
     pub(crate) tls: bool,
     /// The ranges of the networks.
@@ -71,18 +73,26 @@ impl Config {
     fn from(listen: &Listen) -> Self {
         let proxied = matches!(listen.certificate, Certificate::Off(_));
         let mut names = listen.names.clone();
-        if let Certificate::LetsEncrypt(name) | Certificate::Off(name) = &listen.certificate {
-            names.push(name.clone());
-        }
+        names.extend(listen.certificate.name().cloned());
         Self {
             names,
             proxied,
+            proxy_from: match listen.certificate {
+                Certificate::Proxy { from, .. } => Some(from),
+                _ => None,
+            },
             tls: cfg!(feature = "tls") && !proxied,
             inside: listen.inside.clone(),
             ports: listen.sockets.iter().map(SocketAddr::port).collect(),
             security_notice: listen.security_notice,
             certificate: Some(listen.certificate.clone()),
         }
+    }
+
+    /// Whether this peer is a proxy, whose word is taken for the address that it stands for.
+    pub(crate) fn is_proxy(&self, peer: IpAddr) -> bool {
+        let peer = peer.to_canonical();
+        (self.proxied && peer.is_loopback()) || self.proxy_from.is_some_and(|n| n.contains(peer))
     }
 }
 
@@ -375,7 +385,7 @@ async fn connections(
         let (inside, capped, tls) = {
             let config = app.config();
             let inside = config.inside.iter().any(|n| n.contains(ip));
-            let capped = !(config.proxied && ip.is_loopback());
+            let capped = !config.is_proxy(ip);
             (inside, capped, config.tls)
         };
         let Some(place) = app.places.take(ip, inside, capped) else {

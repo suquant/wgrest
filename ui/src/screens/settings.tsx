@@ -1,13 +1,13 @@
 // "How is this server set up?"
 
 import { useState } from 'react'
-import { ago, count, list } from '../lib/derive.ts'
+import { ago, certificate, count, list, range } from '../lib/derive.ts'
 import type { S } from '../lib/derive.ts'
 import { session } from '../lib/http.ts'
 import { secret } from '../lib/keys.ts'
 import { act, logOut, quick, toast } from '../store.ts'
 import { Ask, Banner, Copy, Fact, Field, Print, Qr, Radios } from '../ui.tsx'
-import type { Wrong } from '../ui.tsx'
+import type { Option, Wrong } from '../ui.tsx'
 import { Head } from './common.tsx'
 import type { Props } from './common.tsx'
 
@@ -34,7 +34,9 @@ export function Settings({ state, live, now, route }: Props) {
   )
   const patch = (body: object) => act('PATCH', '/settings', body, s.etag)
   const two = state.admins.find((a) => a.name === me)?.two_step
-  const certificate = s.certificate === 'own' ? 'own' : 'lets_encrypt' in s.certificate ? s.certificate.lets_encrypt : s.certificate.off
+  const named = certificate(s.certificate)
+  // Behind a proxy the browser never sees this server's certificate.
+  const behind = typeof s.certificate === 'object' && 'proxy' in s.certificate
   const up = live.upgrade
   return (
     <>
@@ -63,8 +65,8 @@ export function Settings({ state, live, now, route }: Props) {
           </Fact>
           {!s.openwrt && (
             <Fact term="Certificate" change={change('certificate')}>
-              {certificate === 'own' ? 'Self-made. Your browser warns because this server made its own certificate.' : certificate}
-              {s.served && (
+              {named ?? 'Self-made. Your browser warns because this server made its own certificate.'}
+              {s.served && !behind && (
                 <>
                   {' '}
                   Fingerprint: <Print>{s.served.fingerprint}</Print>
@@ -173,6 +175,8 @@ function Edit({ what, state, two, close, patch }: { what: Change; state: S['Stat
   const network = state.networks[0]
   const [choice, setChoice] = useState<string>(what === 'reachable' ? s.reachable : what === 'ipv6' ? (s.ipv6 ? 'on' : 'off') : what === 'notices' ? (s.security_notice ? 'on' : 'off') : what === 'dns' && s.dns === 'server' ? 'server' : 'address')
   const [fresh] = useState(secret)
+  const proxy = typeof s.certificate === 'object' && 'proxy' in s.certificate ? s.certificate.proxy : undefined
+  const [way, setWay] = useState(proxy ? 'proxy' : 'trusted')
   const affected = state.devices.filter((d) => d.status !== 'ended').length
   const text = (data: FormData, key: string) => String(data.get(key) ?? '').trim()
   const base = { close, yes: 'Save', busy: 'Saving…' }
@@ -215,12 +219,26 @@ function Edit({ what, state, two, close, patch }: { what: Change; state: S['Stat
       )
     case 'certificate':
       return (
-        <Ask {...base} title="Get a trusted certificate" yes="Get a trusted certificate" busy="Asking…" submit={(d) => {
+        <Ask {...base} title="Certificate" {...(way === 'trusted' && { yes: 'Get certificate', busy: 'Asking…' })} submit={(d) => {
           const name = text(d, 'name')
-          return act('POST', '/certificate', /^[\d.]+$|:/.test(name) ? { address: name } : { name })
+          if (way === 'own') return patch({ certificate: 'own' })
+          if (way === 'trusted') return act('POST', '/certificate', /^[\d.]+$|:/.test(name) ? { address: name } : { name })
+          const from = range(text(d, 'from'))
+          if (!from) return Promise.reject({ code: 'range_invalid', field: 'from', text: 'Type the IP address of the proxy, not its name or a whole network.' })
+          return patch({ certificate: { proxy: { name, from } } })
         }}>
-          <p>This asks Let's Encrypt. The name or address then appears in a public certificate log.</p>
-          <Field label="Name or address" name="name" mono defaultValue={s.address ?? ''} />
+          <Radios legend="What your browser sees" name="way" value={way} onChange={setWay} options={[
+            ['trusted', "A trusted one from Let's Encrypt", 'The name or address then appears in a public certificate log.'],
+            ['proxy', 'That of a proxy', 'For Caddy, Traefik or nginx in another container or on another machine.'],
+            ...(s.certificate === 'own' ? [] : [['own', "The server's own", 'Your browser warns because this server makes it itself.'] as Option]),
+          ]} />
+          {way === 'trusted' && <Field key="trusted" label="Name or address" name="name" mono defaultValue={s.address ?? ''} />}
+          {way === 'proxy' && (
+            <>
+              <Field key="proxy" label="Name of the page at the proxy" name="name" mono placeholder="dash.example.net" defaultValue={proxy?.name ?? ''} />
+              <Field label="IP address of the proxy" name="from" mono placeholder="172.20.0.5" defaultValue={proxy?.from ?? ''} hint="Whatever connects from there is believed about who is visiting." />
+            </>
+          )}
         </Ask>
       )
     case 'ipv6':

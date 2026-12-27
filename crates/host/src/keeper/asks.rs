@@ -257,7 +257,7 @@ impl Keeper {
                 Answer::Written(Box::new(self.changed(ask.change, how)?))
             }
             Do::Confirm(ask) => {
-                let connection = via.map(|v| v.connection);
+                let connection = self.keeps_the_page(via)?;
                 Answer::Written(Box::new(self.confirm(ask.id, connection)?))
             }
             Do::SetPassword(ask) => return self.set_password(to, ask, &by, via).map(|()| None),

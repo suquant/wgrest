@@ -116,6 +116,13 @@ pub enum Certificate {
     LetsEncrypt(HostName),
     /// Plain HTTP on loopback for the proxy of this name.
     Off(HostName),
+    /// Served as `Own`, for a proxy in another container or machine.
+    Proxy {
+        /// The page's name at the proxy.
+        name: HostName,
+        /// Where the proxy connects from; whoever is in it is believed about addresses.
+        from: IpNet,
+    },
 }
 
 /// The resolver of devices that choose none.

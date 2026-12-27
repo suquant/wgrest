@@ -272,3 +272,33 @@ proptest::proptest! {
         let _ = host(&text);
     }
 }
+
+#[test]
+fn a_proxy_has_a_key_of_its_own_that_an_older_release_passes_over() {
+    let read = |lines: &str| {
+        let text = format!("[Server]\n{lines}\n");
+        let bundle = bundle(&[("wgrest.conf", &text)]);
+        state(&bundle)
+    };
+    for (words, written) in [
+        ("d.example.net 172.20.0.5", "d.example.net 172.20.0.5"),
+        ("d.example.net 172.20.0.5/32", "d.example.net 172.20.0.5"),
+        ("d.example.net 172.20.0.0/16", "d.example.net 172.20.0.0/16"),
+        ("d.example.net fd00::5/128", "d.example.net fd00::5"),
+    ] {
+        let (state, broken) = read(&format!("# Proxy = {words}"));
+        assert_eq!(broken, [], "{words}");
+        let fields = crate::conf::render::server(&state.server);
+        let value = |key| fields.iter().find(|f| f.key == key).unwrap().value.clone();
+        assert_eq!(value("Proxy").as_deref(), Some(written));
+        // A release without proxies refuses a whole file for a certificate it does not know.
+        assert_eq!(value("Certificate"), None);
+    }
+    assert_eq!(read("# Proxy = d.example.net 0.0.0.0/0").1.len(), 1);
+    // As after a release without proxies, which leaves the line where it is.
+    let both = "# Certificate = letsencrypt d.example.net\n# Proxy = p.example.net 172.20.0.5";
+    let (state, broken) = read(both);
+    assert_eq!(broken, []);
+    let name = "d.example.net".parse().unwrap();
+    assert_eq!(state.server.certificate, Certificate::LetsEncrypt(name));
+}

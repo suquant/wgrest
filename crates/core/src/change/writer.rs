@@ -149,7 +149,13 @@ fn settings(doc: &mut dyn Doc, old: &State, new: &State) {
             .into_iter()
             .find(|b| b.kind == Kind::Server && !b.off);
         match block {
-            Some(block) => differ(doc, block.at, &was, &is),
+            Some(block) => {
+                differ(doc, block.at, &was, &is);
+                // One that was passed over beside a certificate would count again without it.
+                for proxy in is.iter().filter(|f| f.key == "Proxy" && f.value.is_none()) {
+                    doc.set(block.at, proxy);
+                }
+            }
             None => doc.append(Kind::Server, "", "server", false, &is),
         }
     }

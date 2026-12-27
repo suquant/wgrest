@@ -136,6 +136,87 @@ docker compose run --rm wgrest uninstall
 docker compose down
 ```
 
+## Behind a proxy
+
+For Caddy, Traefik or nginx in another container or on another machine. Tell wgrest the page's name
+and the address that the proxy connects from, as `WGREST_PROXY="dash.example.net 172.20.0.5"` at
+the first start, `Proxy = ` under `[Server]` of [setup.conf](#unattended-settings), or later on the
+page under Settings, Certificate. Give the proxy a fixed address. In a container that already has a
+password, run:
+
+```sh
+docker compose exec -e WGREST_PROXY="dash.example.net 172.20.0.5" wgrest wgrest init
+```
+
+`init` changes this only while the certificate is wgrest's own self-made one. Like at every start, it
+also makes a first network if there is none.
+
+Devices connect to the wgrest machine itself, not through the proxy, so wgrest does not take the
+proxy's name as their address: give it as `WGREST_ADDRESS`, or on the page under Settings, Address.
+An older release does not know the proxy: after going back to one, open the page at wgrest's own
+address, and take `Proxy` out of `setup.conf`.
+
+The proxy speaks HTTPS to wgrest and does not check its self-made certificate, passes `Host` on,
+sets `X-Forwarded-For` itself and does not buffer `/api/v1/events`. Here wgrest is `172.20.0.2`.
+
+Caddy:
+
+```
+dash.example.net {
+    reverse_proxy https://172.20.0.2 {
+        header_up Host {hostport}
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
+}
+```
+
+Traefik, as a file of its file provider:
+
+```yaml
+http:
+  routers:
+    wgrest:
+      rule: Host(`dash.example.net`)
+      service: wgrest
+      tls: {}
+  services:
+    wgrest:
+      loadBalancer:
+        serversTransport: wgrest
+        servers:
+          - url: https://172.20.0.2
+  serversTransports:
+    wgrest:
+      insecureSkipVerify: true
+```
+
+nginx, with your own `ssl_certificate` lines:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name dash.example.net;
+    client_max_body_size 32m;
+    location / {
+        proxy_pass https://172.20.0.2;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+    location = /api/v1/events {
+        proxy_pass https://172.20.0.2;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+[Who is believed](security.md#a-proxy) says what the address of the proxy gives away.
+
 ## OpenWrt
 
 See [wgrest on OpenWrt](openwrt.md). A firmware update removes installed packages and keeps the
@@ -151,8 +232,8 @@ and engines off there.
 
 ## Unattended settings
 
-`wgrest init` adds what is missing and can be run again. It reads `WGREST_ADDRESS`, `WGREST_PORT`
-and `WGREST_RANGE`, or `/etc/wgrest/setup.conf`. Without an address it takes the server's own if that
+`wgrest init` adds what is missing and can be run again. It reads `WGREST_ADDRESS`, `WGREST_PORT`,
+`WGREST_RANGE` and `WGREST_PROXY` ([behind a proxy](#behind-a-proxy)), or `/etc/wgrest/setup.conf`. Without an address it takes the server's own if that
 is public; behind a router, or in a cloud that gives the machine a private one, the first login by the
 page sets it:
 
