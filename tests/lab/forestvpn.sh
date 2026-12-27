@@ -179,7 +179,7 @@ if [ -z "$only" ]; then
     row 5 "fvpnq: a removed device" "$a" row_remove
 fi
 
-if inside "$a" row_pair >/dev/null; then
+if out=$(inside "$a" row_pair); then
     if [ -n "${WGREST_FV_CLAIM:-}" ] && [ -f "${WGREST_FV_APP:-}/machine.key" ]; then
         # shellcheck source=forestvpn/apps.sh
         . "$ROOT/tests/lab/forestvpn/apps.sh"
@@ -187,7 +187,7 @@ if inside "$a" row_pair >/dev/null; then
         echo "waits: 6 used from the ForestVPN app: a test account to link this server to (WGREST_FV_CLAIM) and a device of it (WGREST_FV_APP); without them checked: apps refused as link_needed, a pairing code is given and given up"
     fi
 else
-    echo "FAIL 6 pairing without an account: $(inside "$a" row_pair | tail -n1)"
+    echo "FAIL 6 pairing without an account: $(tail -n1 <<<"$out")"
     failed=1
 fi
 
