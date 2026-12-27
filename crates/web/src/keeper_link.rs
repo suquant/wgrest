@@ -17,8 +17,9 @@ use wgrest_core::wire::{Answer, Auth, Do, Listen, Message, Reply, Unwatch, Via, 
 
 use crate::session::slow_down;
 
-/// How long the keeper may take for one answer.
-const ANSWER: Duration = Duration::from_secs(30);
+/// How long the keeper may take for one answer: it asks ForestVPN again for 15 seconds, and the
+/// last of those answers may take 20.
+const ANSWER: Duration = Duration::from_secs(40);
 /// The most bytes that wait for a keeper that is busy: people who give up leave theirs behind.
 const QUEUE: usize = 2 * MAX_LINE;
 
