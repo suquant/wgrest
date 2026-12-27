@@ -243,7 +243,7 @@ stop_row() {
     while [ $(($(ms) - t)) -lt 120000 ]; do
         s=$(live .exits.forestvpn.state)
         [ -n "$noticed" ] || [ "$s" = open ] || noticed=$(($(ms) - t))
-        if on phone curl -s -m 1 -o /dev/null "$trace"; then
+        if through; then
             last=$(exit_pid)
             if [ "$last" != 0 ] && [ "$last" != "$pid" ] && [ "$s" = open ]; then
                 back=$(($(ms) - t))
