@@ -34,6 +34,14 @@ pub struct State {
     pub exits: Vec<Exit>,
 }
 
+impl State {
+    /// Nobody has chosen a password of their own yet: the host may preset one.
+    pub fn unclaimed(&self) -> bool {
+        let chosen = |a: &Admin| matches!(a.login, AdminLogin::Active { .. });
+        !self.admins.iter().any(chosen)
+    }
+}
+
 /// The `[Server]` block.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Server {

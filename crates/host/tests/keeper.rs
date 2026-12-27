@@ -299,6 +299,49 @@ fn the_shell_presets_a_password_where_there_is_no_admin_and_makes_a_setup_link()
 }
 
 #[test]
+fn a_preset_password_lasts_a_day_again_until_somebody_has_chosen_their_own() {
+    let mut files = files(false);
+    files[1].1 = files[1].1.split("\n[Admin]").next().unwrap().to_owned();
+    let world = world(&files);
+    let mut keeper = keeper(&world);
+    let preset = |keeper: &mut Keeper, password: &str| {
+        let line = format!(
+            r#"{{"id":1,"do":{{"preset_password":{{"name":"june","password":"{password}"}}}}}}"#
+        );
+        keeper
+            .answer_shell(serde_json::from_str(&line).unwrap())
+            .reply
+    };
+    let login = |keeper: &mut Keeper, password: &str| {
+        let act = json!({"login": {"name": "june", "password": password}});
+        ask(keeper, &Value::Null, act)
+    };
+    assert_eq!(preset(&mut keeper, "the first password"), Answer::Done);
+    later(&world, &mut keeper, 25 * 3600);
+    assert_eq!(preset(&mut keeper, "the second password"), Answer::Done);
+    assert_eq!(
+        code(&login(&mut keeper, "the first password")),
+        "login_wrong"
+    );
+    let reply = login(&mut keeper, "the second password");
+    assert!(reply["choose"].is_string(), "{reply}");
+    // Whoever stopped there logs in with the next one, and the link of the first login is dead.
+    assert_eq!(preset(&mut keeper, "the third password"), Answer::Done);
+    let again = login(&mut keeper, "the third password");
+    let mut choose = |link: &Value| {
+        let act =
+            json!({"welcome": {"code": link, "name": "june", "password": "a password of her own"}});
+        ask(&mut keeper, &Value::Null, act)
+    };
+    assert_eq!(code(&choose(&reply["choose"])), "link_gone");
+    let chosen = choose(&again["choose"]);
+    assert!(chosen["session"].is_object(), "{chosen}");
+    let before = saved(&world);
+    assert_eq!(preset(&mut keeper, "the fourth password"), Answer::Done);
+    assert_eq!(saved(&world), before);
+}
+
+#[test]
 fn a_change_of_the_port_is_kept_only_from_a_newer_connection() {
     let (world, mut keeper) = plain();
     let reply = ask_from(&mut keeper, &token(), port(51999), PHONE, 4);

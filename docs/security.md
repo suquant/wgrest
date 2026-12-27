@@ -16,7 +16,8 @@ text, and the keeper checks the login of every message.
 ## Login
 
 - No page works without a login and no default password exists. The first login is a one-use link
-  made on the server's command line.
+  made on the server's command line, or a password that you give the server or the container
+  yourself and that has to be replaced at once.
 - Passwords have at least 12 characters and are stored as PBKDF2-HMAC-SHA-256 with 600,000 rounds.
   Two-step codes are optional.
 - After 5 wrong tries from one address it has to wait. The wait starts at 1 second and doubles with

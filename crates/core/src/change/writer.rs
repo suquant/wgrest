@@ -129,8 +129,9 @@ fn named(doc: &mut dyn Doc, kind: Kind, old: &[Vec<Field>], new: &[Vec<Field>]) 
         return;
     }
     for (was, at) in old.iter().zip(&blocks).rev() {
-        if !new.iter().any(|n| name(n) == name(was)) {
-            doc.remove(*at);
+        match new.iter().find(|n| name(n) == name(was)) {
+            Some(is) => differ(doc, *at, was, is),
+            None => doc.remove(*at),
         }
     }
     for is in new {

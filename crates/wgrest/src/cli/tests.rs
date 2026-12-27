@@ -325,9 +325,14 @@ fn the_settings_of_init_come_from_the_file_and_the_environment_but_a_password_on
 
     let none = folder("setup").join("setup.conf");
     let env = |name: &str| (name == "WGREST_PORT").then(|| "7".to_owned());
-    assert_eq!(init::read(&none, &env).unwrap().port.as_deref(), Some("7"));
+    assert_eq!(
+        init::read(&none, &env, false).unwrap().port.as_deref(),
+        Some("7")
+    );
     let env = |name: &str| (name == "WGREST_PASSWORD").then(|| "x".to_owned());
-    assert!(init::read(&none, &env).is_err());
+    assert!(init::read(&none, &env, false).is_err());
+    let given = init::read(&none, &env, true).unwrap().given;
+    assert_eq!(given.as_ref().map(|p| p.expose()), Some("x"));
 }
 
 /// Answers every ask with this code.
@@ -624,7 +629,7 @@ fn a_preset_password_reaches_the_keeper_and_is_gone_from_the_file() {
     let here = empty_server();
     let text = "[Admin]\n# a note\nName = june\nPassword = correct horse battery\n";
     write_setup(&here, text, 0o600);
-    let settings = init::read(&here.setup, &|_| None).unwrap();
+    let settings = init::read(&here.setup, &|_| None, false).unwrap();
     initialised(&fake, &settings, &here);
     assert_eq!(state_of(&fake)["admins"][0]["name"], "june");
     let left = std::fs::read_to_string(&here.setup).unwrap();
@@ -635,12 +640,25 @@ fn a_preset_password_reaches_the_keeper_and_is_gone_from_the_file() {
 }
 
 #[test]
+fn a_container_presets_the_password_of_its_environment() {
+    let fake = fake("given", &[], no_networks);
+    let here = empty_server();
+    let env = |name: &str| (name == "WGREST_PASSWORD").then(|| " kept as it is ".to_owned());
+    let settings = init::read(&here.setup, &env, true).unwrap();
+    initialised(&fake, &settings, &here);
+    let state = state_of(&fake);
+    assert_eq!(state["admins"][0]["name"], "admin");
+    assert_eq!(state["networks"].as_array().unwrap().len(), 1);
+    assert!(!here.setup.exists());
+}
+
+#[test]
 fn a_password_that_is_refused_stays_in_the_file() {
     let fake = fake("short", &[], no_networks);
     let here = empty_server();
     let refused = |text: &str, mode| {
         write_setup(&here, text, mode);
-        let settings = init::read(&here.setup, &|_| None).unwrap();
+        let settings = init::read(&here.setup, &|_| None, false).unwrap();
         let (mut reader, mut out) = (std::io::empty(), Vec::new());
         let mut shell = super::Shell::new(&fake.socket, &mut reader, &mut out);
         let said = init::run(&mut shell, &settings, &here).unwrap_err();

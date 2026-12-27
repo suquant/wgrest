@@ -133,7 +133,9 @@ fn verb(shell: &mut Shell, args: &[String]) -> Done {
             // A container was started a moment ago, and its own `init` is on the way as well.
             shell::listens(Path::new(SOCKET), Duration::from_secs(20));
             let _alone = sys::lock(&Path::new(RUN).join("init.lock"))?;
-            let settings = init::read(Path::new(init::SETUP), &|name| std::env::var(name).ok())?;
+            let container = shell.state()?.server.container;
+            let env = |name: &str| std::env::var(name).ok();
+            let settings = init::read(Path::new(init::SETUP), &env, container)?;
             let here = init::Here::this_machine();
             init::run(shell, &settings, &here)
         }

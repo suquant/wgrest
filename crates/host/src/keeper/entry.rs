@@ -296,8 +296,8 @@ impl Keeper {
     }
 
     pub(super) fn preset(&mut self, to: To, ask: PresetAsk) -> Result<(), Problem> {
-        // It only makes an admin where there is none.
-        if !self.want.admins.is_empty() {
+        // It takes the place of no admin who has a password of their own.
+        if !self.want.unclaimed() {
             self.reply(to, Answer::Done);
             return Ok(());
         }

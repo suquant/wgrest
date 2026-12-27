@@ -8,17 +8,15 @@ use std::path::{Path, PathBuf};
 
 use wgrest_core::code::{Code, Value, Values};
 use wgrest_core::conf;
-use wgrest_core::model::{
-    Certificate, Change, Etag, Network, NewNetwork, OtherFirewalls, Reachable, Secret, SettingsEdit,
-};
-use wgrest_core::netplan;
-use wgrest_core::tunnel::{FirewallTool, Neighbour};
+use wgrest_core::model::{Change, Etag, Network, NewNetwork, Secret, SettingsEdit};
 use wgrest_core::wire::{Answer, ChangeAsk, Do, PresetAsk};
-use wgrest_host::net;
-use wgrest_host::store_files::FileStore;
 
 use super::shell::{Done, Fail, Shell};
 use super::words;
+
+mod outside;
+
+use outside::{firewall_rules, outside};
 
 /// Where the settings lie.
 pub const SETUP: &str = "/etc/wgrest/setup.conf";
@@ -34,8 +32,10 @@ pub struct Settings {
     pub range: Option<String>,
     /// `Name` under `[Admin]`: from the file only.
     pub admin: Option<String>,
-    /// `Password` under `[Admin]`: from the file only, and gone from it once the keeper has it.
+    /// `Password` under `[Admin]`: gone from the file once the keeper has it.
     pub password: Option<Secret>,
+    /// `WGREST_PASSWORD`, in a container only. It goes before the one of the file.
+    pub given: Option<Secret>,
 }
 
 /// The machine as `init` needs it.
@@ -175,45 +175,6 @@ pub fn offered(name: &str, text: &str) -> Option<Option<Network>> {
     Some(name.and_then(|name| conf::network(&name, text).ok()))
 }
 
-/// A command as it is typed.
-fn command(rule: &Neighbour) -> String {
-    let program = match rule.tool {
-        FirewallTool::Iptables => "iptables",
-        FirewallTool::Ip6tables => "ip6tables",
-        FirewallTool::Ufw => "ufw",
-        FirewallTool::FirewallCmd => "firewall-cmd",
-    };
-    let words = rule.add.iter().map(|w| {
-        if w.contains(' ') {
-            format!("'{w}'")
-        } else {
-            w.clone()
-        }
-    });
-    std::iter::once(program.to_owned())
-        .chain(words)
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-/// What the keeper adds once it may, or in a container what the host's admin has to.
-fn firewall_rules() -> (Vec<String>, bool) {
-    let (Ok(loaded), Ok(mut facts)) = (FileStore::default().peek(), net::facts()) else {
-        return (Vec::new(), false);
-    };
-    let container = std::mem::take(&mut facts.container);
-    let mut state = loaded.state;
-    // Without a network of ours, the rules are those of the files that wait to be taken over.
-    if state.networks.is_empty() {
-        let waiting =
-            files(Path::new(WIREGUARD)).filter_map(|(name, text)| offered(&name, &text).flatten());
-        state.networks.extend(waiting);
-    }
-    state.server.other_firewalls = OtherFirewalls::Manage;
-    let rules = netplan::neighbours(&state, &facts);
-    (rules.iter().map(command).collect(), container)
-}
-
 /// The line of the first thing that cannot be read.
 pub fn parse(text: &str) -> Result<Settings, usize> {
     let mut settings = Settings::default();
@@ -250,7 +211,11 @@ pub fn parse(text: &str) -> Result<Settings, usize> {
 }
 
 /// The file, with what the environment says over it.
-pub fn read(path: &Path, env: &dyn Fn(&str) -> Option<String>) -> Result<Settings, Fail> {
+pub fn read(
+    path: &Path,
+    env: &dyn Fn(&str) -> Option<String>,
+    container: bool,
+) -> Result<Settings, Fail> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
@@ -262,11 +227,14 @@ pub fn read(path: &Path, env: &dyn Fn(&str) -> Option<String>) -> Result<Setting
         values.insert("line".to_owned(), Value::Number(line as u64));
         Fail::Said(words::sentence(Code::FileInvalid, &values))
     })?;
-    if env("WGREST_PASSWORD").is_some() {
+    // A container's settings are its environment; of a server's, many programs get a copy.
+    let given = env("WGREST_PASSWORD").filter(|v| !container || !v.is_empty());
+    if given.is_some() && !container {
         return Err(Fail::Said(format!(
             "A password is taken only from {SETUP}, not from the environment."
         )));
     }
+    settings.given = given.map(Secret::new);
     for (name, into) in [
         ("WGREST_ADDRESS", &mut settings.address),
         ("WGREST_PORT", &mut settings.port),
@@ -334,8 +302,12 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
         change(shell, Change::AddNetwork(new))?;
         first_network(shell, here)?;
     }
-    if let Some(password) = &settings.password {
-        if std::fs::metadata(&here.setup)?.permissions().mode() & 0o077 != 0 {
+    let password = settings.given.as_ref().or(settings.password.as_ref());
+    if let Some(password) = password {
+        let filed = settings.password.is_some();
+        if settings.given.is_none()
+            && std::fs::metadata(&here.setup)?.permissions().mode() & 0o077 != 0
+        {
             let file = here.setup.display();
             let container = shell.state()?.server.container;
             let chmod = words::typed(container, &format!("chmod 600 {file}"));
@@ -353,7 +325,9 @@ pub fn run(shell: &mut Shell, settings: &Settings, here: &Here) -> Done {
         let Answer::Done = shell.ask(Do::PresetPassword(ask))? else {
             return Err(Code::KeeperAway.into());
         };
-        forget_password(&here.setup)?;
+        if filed {
+            forget_password(&here.setup)?;
+        }
     }
     Ok(())
 }
@@ -402,58 +376,6 @@ fn left_alone(shell: &mut Shell, here: &Here) -> Done {
         words::command(container, "network add")
     ))?;
     outside(shell, here, None)
-}
-
-/// The other firewalls and the ports to open; `udp` is that of the network just made.
-fn outside(shell: &mut Shell, here: &Here, udp: Option<u16>) -> Done {
-    let state = shell.state()?;
-    let (rules, host) = (here.firewalls)();
-    if !rules.is_empty() {
-        shell.say(match (host, udp) {
-            (true, _) => "Run these on the host so that devices get through:",
-            (false, Some(_)) => "Another firewall is on; these rules are added to it:",
-            (false, None) => {
-                "Another firewall is on; these rules are added to it, those for devices when the \
-                 network is taken over:"
-            }
-        })?;
-        for rule in &rules {
-            shell.say(rule)?;
-        }
-        // The consent is taken now: without it the devices would lose the internet on the day
-        // the network is taken over.
-        if !host {
-            let edit = SettingsEdit {
-                other_firewalls: Some(OtherFirewalls::Manage),
-                ..Default::default()
-            };
-            let etag = Etag::Is(shell.state()?.server.etag);
-            change(shell, Change::EditSettings { etag, edit })?;
-        }
-    }
-    if matches!(state.server.certificate, Certificate::Off(_)) {
-        return Ok(());
-    }
-    let page = state.server.listen.rsplit_once(':').map_or("443", |p| p.1);
-    let anywhere = state.server.reachable == Reachable::Anywhere;
-    let zone = rules.iter().find_map(|r| {
-        let mut words = r.strip_prefix("firewall-cmd ")?.split(' ');
-        words.find(|w| w.starts_with("--zone="))
-    });
-    // Its rules of ours let the page in from the VPN's own ranges only.
-    if let Some(zone) = zone.filter(|_| anywhere) {
-        shell.say(format_args!(
-            "firewalld lets the dashboard in through the VPN only. To reach it from outside:\n\
-             firewall-cmd {zone} --add-port={page}/tcp\n\
-             firewall-cmd --permanent {zone} --add-port={page}/tcp"
-        ))?;
-    }
-    match udp {
-        Some(udp) => shell.say(format_args!(
-            "In your provider's panel, open TCP {page} and UDP {udp}."
-        )),
-        None => shell.say(format_args!("In your provider's panel, open TCP {page}.")),
-    }
 }
 
 /// Takes the preset password out of the file, which keeps its other lines.

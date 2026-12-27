@@ -2,14 +2,14 @@
 
 use super::*;
 
-fn setup(hash: u8) -> Setup {
+pub(super) fn setup(hash: u8) -> Setup {
     Setup {
         hash: Hash([hash; 32]),
         until: NOW + 100,
     }
 }
 
-fn password() -> PasswordHash {
+pub(super) fn password() -> PasswordHash {
     PasswordHash {
         rounds: 600_000,
         salt: [1; 16],
@@ -24,7 +24,7 @@ fn settings_edit(edit: SettingsEdit) -> Change {
     }
 }
 
-fn refused(state: &State, what: &Change) -> Code {
+pub(super) fn refused(state: &State, what: &Change) -> Code {
     change(state, what, &ctx()).unwrap_err().code
 }
 

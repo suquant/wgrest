@@ -307,10 +307,12 @@ pub(super) fn add_admin(state: &mut State, new: &NewAdmin, ctx: &Ctx) -> Done {
 
 pub(super) fn remove_admin(state: &mut State, name: &str) -> Done {
     admin(state, name)?;
-    if state.admins.len() == 1 {
+    let claimed = !state.unclaimed();
+    state.admins.retain(|a| !same(a.name.as_str(), name));
+    // Who is only invited cannot log in yet, and with nobody who can the host may preset one.
+    if state.admins.is_empty() || (claimed && state.unclaimed()) {
         return Err(Code::LastAdmin.into());
     }
-    state.admins.retain(|a| !same(a.name.as_str(), name));
     Ok(())
 }
 
@@ -397,15 +399,16 @@ pub(super) fn welcome(
     Ok(())
 }
 
-/// The password that the host preset makes an admin only where there is none.
+/// The password that the host preset makes the only admin, until somebody has chosen their own: a
+/// first login that stopped before that is begun again with it.
 pub(super) fn preset_admin(state: &mut State, name: &Name, password: &PasswordHash, until: u64) {
-    if state.admins.is_empty() {
-        state.admins.push(Admin {
+    if state.unclaimed() {
+        state.admins = vec![Admin {
             name: trimmed(name),
             login: AdminLogin::Preset {
                 password: password.clone(),
                 until,
             },
-        });
+        }];
     }
 }

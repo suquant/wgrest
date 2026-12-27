@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The container takes a first password from `WGREST_PASSWORD`, for those who have no shell there. It works for 24 hours after a start, and until somebody has chosen a password of their own.
+
+### Changed
+
+- The last admin who has a password cannot be removed while the others are only invited.
+
 ### Fixed
 
 - `wgrest upgrade` in the first minute after a release no longer says that the list is not signed: it takes every file from the version that the list names.

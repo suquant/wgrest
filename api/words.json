@@ -48,7 +48,7 @@
  "kept_removing": "Another program keeps removing what wgrest sets up.",
  "key_invalid": "This key cannot be used, or another device already has it. Make a new code.",
  "large_packets_lost": "Large packets get lost on the way.",
- "last_admin": "Add another admin first.",
+ "last_admin": "Another admin needs a password first.",
  "link_gone": "The link was already used or cancelled.",
  "link_needed": "First link this server to your ForestVPN account.",
  "login_needed": "You were logged out. Log in to go on.",

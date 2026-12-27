@@ -345,4 +345,89 @@ compose run --rm -T wgrest uninstall --yes >"$WORK/said" 2>&1 || fail "compose u
 grep -q 'wgrest is removed' "$WORK/said" || fail "compose uninstall: $(cat "$WORK/said")"
 compose down -v >/dev/null 2>&1
 ok "image: stop, run uninstall, down"
+
+# A password in the environment, for those who have no shell there. It is made for this run, so
+# that finding it anywhere means that it leaked.
+first=first-$(openssl rand -hex 12)
+printf 'services:\n  wgrest:\n    environment:\n      WGREST_PASSWORD: %s\n' "$first" >"$WORK/image/password.yaml"
+with() { compose -f /wgrest/password.yaml "$@"; }
+# started: up, and on the network of the client.
+started() {
+    with up -d >"$WORK/said" 2>&1 || fail "compose up: $(cat "$WORK/said")"
+    box=$(compose ps -q wgrest)
+    docker network connect "$NEAR" "$box" 2>/dev/null || true
+    address=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$NEAR\").IPAddress}}" "$box")
+    S=https://$address
+}
+# enter PASSWORD: what a login with it is answered.
+enter() { post c-box login "{\"name\":\"admin\",\"password\":\"$1\"}" >"$WORK/said"; }
+chooses() { enter "$1" && grep -q '"choose"' "$WORK/said"; }
+# hidden: the password is in no file of the volume, not in the log, and not in the environment
+# of wgrest.
+hidden() {
+    compose logs wgrest >"$WORK/log" 2>&1
+    ! grep -qF "$first" "$WORK/log" || fail "the password is in the log"
+    # Privileged: the environment of the web process is another user's.
+    compose exec -T --privileged wgrest sh -c '! grep -rqF "$1" /data &&
+        for p in 1 $(pidof wgrest); do tr "\0" "\n" </proc/$p/environ || exit 1; done >/tmp/env &&
+        grep -q ^PATH= /tmp/env && ! grep -q WGREST_PASSWORD /tmp/env' sh "$first" ||
+        fail "the password is in a file or in the environment of wgrest"
+}
+started
+# Nobody has logged in yet. A day later the next start gives it another 24 hours.
+preset() {
+    compose exec -T wgrest sh -c 'grep "^# Setup = preset until" /data/wgrest/wgrest.conf | grep -vq "until 2020"'
+}
+wait_for 30 preset
+sleep 1 # `init` has it in its environment, and ends right after that
+hidden
+compose stop >/dev/null 2>&1
+with run --rm -T --entrypoint sed wgrest -i 's/^# Setup = preset until .*/# Setup = preset until 2020-01-01T00:00:00Z/' \
+    /data/wgrest/wgrest.conf >"$WORK/said" 2>&1 || fail "the time in the file: $(cat "$WORK/said")"
+started
+wait_for 30 preset
+wait_for 30 chooses "$first"
+# Who closes the page there has no password yet: the next start lets them begin again.
+enter "$first" && grep -q '"login_wrong"' "$WORK/said" || fail "the first password counts twice: $(cat "$WORK/said")"
+compose restart >/dev/null 2>&1
+wait_for 30 chooses "$first"
+ok "image: WGREST_PASSWORD asks for a new password, also a day later or after a login that stopped, and is kept nowhere"
+code=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["choose"])' "$WORK/said")
+own=a-long-password-of-the-page
+post c-box links/welcome "{\"code\":\"$code\",\"name\":\"admin\",\"password\":\"$own\"}" >"$WORK/said"
+grep -q '"session"' "$WORK/said" || fail "password welcome: $(cat "$WORK/said")"
+with exec -T wgrest wgrest init >"$WORK/said" 2>&1 || fail "exec init with the variable set: $(cat "$WORK/said")"
+compose restart >/dev/null 2>&1
+wait_for 30 keeper_is_back
+sleep 5 # the time in which init would have preset it again
+enter "$first" && grep -q '"login_wrong"' "$WORK/said" || fail "the first password still counts: $(cat "$WORK/said")"
+enter "$own" && grep -q '"session"' "$WORK/said" || fail "the own password: $(cat "$WORK/said")"
+hidden
+ok "image: a password of one's own stays over a restart, and WGREST_PASSWORD counts no more"
+compose down -v >/dev/null 2>&1
+# One that is too short is said in the log, and the container makes its network as without it.
+printf 'services:\n  wgrest:\n    environment:\n      WGREST_PASSWORD: too-short\n' >"$WORK/image/password.yaml"
+started
+wait_for 30 box_has_network
+said_short() { compose logs wgrest >"$WORK/log" 2>&1; grep -q 'Use at least 12 characters' "$WORK/log"; }
+wait_for 30 said_short
+! grep -q too-short "$WORK/log" || fail "the password is in the log: $(cat "$WORK/log")"
+ok "image: a WGREST_PASSWORD that is too short is not taken and the log says why"
+compose down -v >/dev/null 2>&1
+
+# A preset password of the file alone does not bring a removed network back.
+printf 'services:\n  wgrest: {}\n' >"$WORK/image/password.yaml"
+with run --rm -T --entrypoint sh wgrest -c 'umask 077; mkdir -p /data/wgrest
+    printf "[Admin]\nPassword = a-preset-of-the-file\n" >/data/wgrest/setup.conf' >"$WORK/said" 2>&1 || fail "setup.conf: $(cat "$WORK/said")"
+started
+wait_for 30 preset
+forgotten() { compose exec -T wgrest sh -c '! grep -q "^Password" /data/wgrest/setup.conf'; }
+wait_for 30 forgotten
+compose exec -T wgrest wgrest network remove wg0 --yes >"$WORK/said" 2>&1 || fail "network remove: $(cat "$WORK/said")"
+compose restart >/dev/null 2>&1
+wait_for 30 keeper_is_back
+sleep 5 # the time in which init would have made one
+keeper_is_back && ! grep -q wg0 "$WORK/said" || fail "a removed network came back: $(cat "$WORK/said")"
+ok "image: with a preset password in the file alone, a removed network stays removed"
+compose down -v >/dev/null 2>&1
 gone c-box

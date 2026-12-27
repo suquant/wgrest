@@ -119,6 +119,12 @@ To choose its address, port or range, add an `environment:` with the names of
 module. In a container wgrest does not see or change the host's ufw or firewalld: open the two
 ports there yourself.
 
+Without a shell, as in an app store, give the first password in the compose file:
+`environment: { WGREST_PASSWORD: "a long random one of your own" }`, at least 12 characters, and
+log in as `admin`. The page then asks for a password of your own. The first one works once, for 24
+hours after a start: if you were too late or stopped halfway, restart the container. Once you have
+your own, it counts no more, and you can take it out of the file.
+
 Upgrade: `docker compose pull && docker compose up -d`. Replacing the container can pause tunnels
 for some seconds. To go back, set the old tag.
 
@@ -161,7 +167,8 @@ Name = rosa
 Password = a-long-password-to-change
 ```
 
-A preset password is read only from this file, and only if root alone can read it (`chmod 600`). It
+A preset password is read only from this file (a [container](#container) also takes
+`WGREST_PASSWORD`), and only if root alone can read it (`chmod 600`). It
 is removed from it once wgrest has it, ends after 24 hours and must be changed at the first login.
 Without `Name` the admin is `admin`. If cloud-init writes this file, cloud-init and your provider
 keep their own copy of it, and servers made from the same text share the password until it is
