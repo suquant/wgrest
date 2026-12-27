@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 330" width="410" height="330" font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif">
-<title>fvpnq moved 2.2 to 2.9 times as much data</title>
+<title>fvpnq moved 1.8 to 2.2 times as much data</title>
 <rect x="4.5" y="4.5" width="401" height="321" rx="10" fill="#161b22" stroke="#2d3238"/>
-<text x="20" y="34" font-size="16" fill="#eceef0" font-weight="600">fvpnq moved 2.2 to 2.9 times as much data</text>
+<text x="20" y="34" font-size="16" fill="#eceef0" font-weight="600">fvpnq moved 1.8 to 2.2 times as much data</text>
 <text x="20" y="54" font-size="13" fill="#9198a0">Gbit/s between two Linux machines, bigger is better</text>
 <text x="20" y="72" font-size="12" fill="#9198a0">ForestVPN's own test, December 2026: fvpnq at both ends, two</text>
-<text x="20" y="89" font-size="12" fill="#9198a0">virtual machines on one computer, 20 runs, no post-quantum key.</text>
+<text x="20" y="89" font-size="12" fill="#9198a0">virtual machines on one computer, 10 runs, no post-quantum key.</text>
 <text x="20" y="116" font-size="13" fill="#eceef0" font-weight="600">2 processors</text>
 <text x="20" y="146" font-size="14" fill="#eceef0" font-weight="700">fvpnq</text>
-<path class="bar" d="M126 132h145.97q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
-<text x="283.97" y="146" font-size="14" fill="#eceef0" class="fig" font-weight="700">10.5 Gbit/s</text>
+<path class="bar" d="M126 132h150.55q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
+<text x="288.55" y="146" font-size="14" fill="#eceef0" class="fig" font-weight="700">9.0 Gbit/s</text>
 <text x="20" y="181" font-size="14" fill="#eceef0">WireGuard</text>
 <text x="20" y="196" font-size="12" fill="#9198a0">in the kernel</text>
-<path class="bar" d="M126 174h63.13q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
-<text x="201.13" y="188" font-size="14" fill="#eceef0" class="fig" font-weight="700">4.7 Gbit/s</text>
+<path class="bar" d="M126 174h80.14q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="218.14" y="188" font-size="14" fill="#eceef0" class="fig" font-weight="700">4.9 Gbit/s</text>
 <text x="20" y="226" font-size="13" fill="#eceef0" font-weight="600">4 processors</text>
 <text x="20" y="256" font-size="14" fill="#eceef0" font-weight="700">fvpnq</text>
-<path class="bar" d="M126 242h157.4q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
-<text x="295.4" y="256" font-size="14" fill="#eceef0" class="fig" font-weight="700">11.3 Gbit/s</text>
+<path class="bar" d="M126 242h166q4 0 4 4v10q0 4-4 4H126z" fill="#7fbee8"/>
+<text x="304" y="256" font-size="14" fill="#eceef0" class="fig" font-weight="700">9.9 Gbit/s</text>
 <text x="20" y="291" font-size="14" fill="#eceef0">WireGuard</text>
 <text x="20" y="306" font-size="12" fill="#9198a0">in the kernel</text>
-<path class="bar" d="M126 284h51.7q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
-<text x="189.7" y="298" font-size="14" fill="#eceef0" class="fig" font-weight="700">3.9 Gbit/s</text>
+<path class="bar" d="M126 284h73.27q4 0 4 4v10q0 4-4 4H126z" fill="#747e89"/>
+<text x="211.27" y="298" font-size="14" fill="#eceef0" class="fig" font-weight="700">4.5 Gbit/s</text>
 </svg>

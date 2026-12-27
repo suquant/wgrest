@@ -130,7 +130,7 @@ const fvpnq: Chart = {
   file: 'chart-fvpnq',
   title: `fvpnq moved ${least === most ? least : `${least} to ${most}`} times as much data`,
   unit: 'Gbit/s between two Linux machines, bigger is better',
-  head: ["ForestVPN's own test, December 2026: fvpnq at both ends, two", 'virtual machines on one computer, 20 runs, no post-quantum key.'],
+  head: ["ForestVPN's own test, December 2026: fvpnq at both ends, two", 'virtual machines on one computer, 10 runs, no post-quantum key.'],
   bars: CPUS.flatMap((cpu) =>
     ['fvpnq', 'WireGuard in the kernel'].map((name) => {
       const figure = gbit(cpu, name)

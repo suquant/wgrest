@@ -242,12 +242,12 @@ both run it. Phones with the WireGuard app keep working as before.
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/chart-fvpnq-dark.svg">
-  <img alt="fvpnq moved 2.2 to 2.9 times as much data. Gbit/s between two Linux machines, bigger is better: fvpnq, 2 processors 10.5, WireGuard in the kernel, 2 processors 4.7, fvpnq, 4 processors 11.3, WireGuard in the kernel, 4 processors 3.9." src="docs/img/chart-fvpnq-light.svg" width="410">
+  <img alt="fvpnq moved 1.8 to 2.2 times as much data. Gbit/s between two Linux machines, bigger is better: fvpnq, 2 processors 9.0, WireGuard in the kernel, 2 processors 4.9, fvpnq, 4 processors 9.9, WireGuard in the kernel, 4 processors 4.5." src="docs/img/chart-fvpnq-light.svg" width="410">
 </picture>
 </p>
 
-The test's script is not in this repository. For the same data fvpnq needed less than half the processor time. It can
-also add a post-quantum key and change how the traffic looks. Between two real servers the line is often the limit.
+The test's script is not in this repository. fvpnq can also add a post-quantum key and change how the traffic looks.
+Between two real servers the line is often the limit.
 [More about fvpnq](docs/forestvpn.md#fvpnq-between-linux-machines)
 
 ## What it does not do
