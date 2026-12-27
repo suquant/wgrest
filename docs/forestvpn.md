@@ -87,18 +87,22 @@ fvpnq is an engine that takes the place of the kernel's WireGuard for one networ
 WireGuard protocol, so the WireGuard app keeps working on that network, without the extras below.
 They work between two Linux machines that both run it:
 
-- **More data.** One stream between the two machines moved about twice as much as with WireGuard in
-  the kernel.
+- **More data for less processor time.** One stream between the two machines moved about twice as
+  much as with WireGuard in the kernel. For the same amount of data it needed less than half the
+  processor time.
 
   | Processors | fvpnq | WireGuard in the kernel |
   |---|---|---|
   | 2 | 9.0 Gbit/s | 4.9 Gbit/s |
-  | 4 | 9.9 Gbit/s | 4.5 Gbit/s |
+  | 4 | 9.2 Gbit/s | 4.0 Gbit/s |
 
   ForestVPN's own test, December 2026: version 0.35.0 with its default settings at both ends, two
-  Linux virtual machines on one computer, median of 10 runs, without the post-quantum key. With 4
-  processors, WireGuard was measured in a set of its own on machines of the same kind. Version 0.33.0
-  moved 7.4 and 7.7 Gbit/s. Between two real servers the line is often the limit, not the engine.
+  Linux virtual machines on one computer, one TCP stream, median of 10 runs, without the post-quantum
+  key. With 2 processors the runs of fvpnq lay between 8.7 and 9.3 Gbit/s and those of WireGuard
+  between 4.3 and 5.5; with 4 processors between 5.7 and 9.8, and between 3.9 and 4.8. For one GB
+  fvpnq needed 2.0 s of processor time, both ends together, and WireGuard 5.2 s with 2 processors
+  and 8.6 s with 4. Version 0.33.0 moved 7.4 Gbit/s. Between two real servers the line is often the
+  limit, not the engine.
 - **A post-quantum key** protects against somebody who stores the traffic today to decrypt it later.
 - **Obfuscation** changes how the traffic looks. It is not proven that it passes any given national
   filter.

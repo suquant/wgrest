@@ -109,10 +109,10 @@ test('the title of the fvpnq chart says what its table says', () => {
   const root = tree()
   const title = () => /<title>([^<]*)</.exec(readFileSync(join(root, 'docs/img/chart-fvpnq-light.svg'), 'utf8'))![1]
   assert.equal(run(root).status, 0)
-  assert.equal(title(), 'fvpnq moved 1.8 to 2.2 times as much data')
-  edit(root, 'docs/forestvpn.md', '9.9 Gbit/s', '22.5 Gbit/s')
+  assert.equal(title(), 'fvpnq moved 1.8 to 2.3 times as much data')
+  edit(root, 'docs/forestvpn.md', '9.2 Gbit/s', '22.5 Gbit/s')
   assert.equal(run(root).status, 0)
-  assert.equal(title(), 'fvpnq moved 1.8 to 5.0 times as much data')
+  assert.equal(title(), 'fvpnq moved 1.8 to 5.6 times as much data')
   edit(root, 'docs/forestvpn.md', '9.0 Gbit/s', '4.0 Gbit/s')
   assert.match(run(root).stderr, /would not be true/)
 })
