@@ -135,9 +135,9 @@ fn a_file_of_many_devices_is_changed_in_a_time_that_grows_as_they_do() {
 fn switched_off_by_pivpn(text: &str) -> String {
     let mut inside = false;
     let lines = text.split_inclusive('\n').map(|line| {
-        inside |= line.starts_with("### begin rosa ###");
+        inside |= line.contains("### begin rosa ###");
         let marked = if inside { "#[disabled] " } else { "" };
-        inside &= !line.starts_with("### end rosa ###");
+        inside &= !line.contains("### end rosa ###");
         format!("{marked}{line}")
     });
     lines.collect()
@@ -189,6 +189,51 @@ fn a_device_that_pivpn_switched_off_is_a_paused_one() {
         assert!(matches!(rosa.admission, Admission::Active(_)));
         assert_eq!(rosa.address4, Some([10, 6, 0, 77].into()));
         assert!(rosa.person.is_some());
+    }
+}
+
+/// PiVPN's mark stands before ours then.
+#[test]
+fn a_paused_device_that_pivpn_switched_off_too_is_still_there() {
+    for text in shapes(include_str!("pivpn.conf")) {
+        let raw = bundle(&[("wireguard/wg0.conf", &text)]);
+        let id = state(&raw).0.networks[0].devices[0].id.clone();
+        let who = || Who::Device(id.clone());
+        let paused = wg(&run(&raw, &Change::Pause(who()))).to_owned();
+        let both = switched_off_by_pivpn(&paused);
+        assert!(both.contains("#[disabled] #~ [Peer]"), "{both}");
+        let raw = bundle(&[("wireguard/wg0.conf", &both)]);
+        let (read, broken) = state(&raw);
+        assert_eq!(broken, []);
+        let [rosa, attic] = &read.networks[0].devices[..] else {
+            panic!("two devices");
+        };
+        assert_eq!((rosa.name.as_str(), attic.name.as_str()), ("rosa", "attic"));
+        assert!(matches!(rosa.admission, Admission::Paused { .. }));
+        assert_eq!(rosa.address4, Some([10, 6, 0, 2].into()));
+        // What is written meanwhile has both marks, so either program can take its own away.
+        let edit = DeviceEdit {
+            address: Some([10, 6, 0, 77].into()),
+            person: Some(Some("Rosa".parse().unwrap())),
+            ..Default::default()
+        };
+        let moved = run(&raw, &edit_of(&rosa.id, edit));
+        let on = wg(&moved).replace("#[disabled] ", "");
+        let (read, broken) = state(&bundle(&[("wireguard/wg0.conf", &on)]));
+        assert_eq!(broken, []);
+        let left = &read.networks[0].devices[0];
+        assert!(matches!(left.admission, Admission::Paused { .. }));
+        assert_eq!(left.address4, Some([10, 6, 0, 77].into()));
+        assert!(left.person.is_some());
+        // Resumed in the page, it is on for both.
+        let resumed = run(&raw, &Change::Resume(Who::Device(rosa.id.clone())));
+        assert!(!wg(&resumed).contains("[disabled]") && !wg(&resumed).contains("#~"));
+        let (read, broken) = state(&resumed);
+        assert_eq!(broken, []);
+        assert!(matches!(
+            read.networks[0].devices[0].admission,
+            Admission::Active(_)
+        ));
     }
 }
 

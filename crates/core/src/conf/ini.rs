@@ -30,22 +30,21 @@ fn after_mark(line: &str) -> Option<&str> {
     OFF.iter().find_map(|mark| line.strip_prefix(mark))
 }
 
-/// The mark of a line of an off block, as it is written before another one; empty if it has none.
-pub(crate) fn mark(line: &str) -> &'static str {
-    match OFF
-        .iter()
-        .position(|mark| line.trim_start().starts_with(mark))
-    {
-        Some(0) => "#~ ",
-        Some(_) => "#[disabled] ",
-        None => "",
-    }
+/// The marks of a line of an off block, as they are written before another one; empty if it has
+/// none. A block that both programs switched off has both.
+pub(crate) fn mark(line: &str) -> &str {
+    let line = line.trim();
+    line.strip_suffix(unmark(line).1).unwrap_or_default()
 }
 
-/// Whether a line is one of an off block, and what stands behind the mark.
+/// Whether a line is one of an off block, and what stands behind its marks.
 fn unmark(line: &str) -> (bool, &str) {
-    let trimmed = line.trim();
-    after_mark(trimmed).map_or((false, trimmed), |rest| (true, rest.trim()))
+    let mut body = line.trim();
+    let mut off = false;
+    while let Some(rest) = after_mark(body) {
+        (off, body) = (true, rest.trim_start());
+    }
+    (off, body)
 }
 
 /// The part of a line that WireGuard reads.
@@ -92,7 +91,7 @@ fn kind(header: &str) -> Kind {
 /// A comment that can stand above a header and belong to it.
 fn leads(line: &str) -> bool {
     let body = unmark(line).1;
-    body.starts_with('#') && !line.trim().starts_with("#~") && !body.starts_with("### end")
+    body.starts_with('#') && !mark(line).contains("#~") && !body.starts_with("### end")
 }
 
 /// Our keys in a file that other programs share: `[Interface]` and `[Peer]`.
@@ -361,7 +360,7 @@ impl Doc for Ini {
             return;
         };
         // The one the block has: `pivpn -on` takes away no other.
-        let mark = mark(self.line(span.header));
+        let mark = &mark(self.line(span.header)).to_owned();
         let off = !mark.is_empty();
         let found: Vec<usize> = (span.header + 1..span.end)
             .filter(|&i| {
@@ -420,15 +419,10 @@ impl Doc for Ini {
             if off && !line.trim().is_empty() {
                 line.insert_str(0, "#~ ");
             } else if !off {
-                if let Some(rest) = after_mark(line.trim_start()) {
+                while let Some(rest) = after_mark(line.trim_start()) {
                     *line = rest.strip_prefix(' ').unwrap_or(rest).to_owned();
                 }
             }
-        }
-        // A header that was marked twice shows itself, or hides.
-        let known = |at: usize| self.headers.binary_search(&at).is_ok();
-        if (span.header..span.end).any(|at| is_header(self.line(at)) != known(at)) {
-            self.find_headers();
         }
     }
 
