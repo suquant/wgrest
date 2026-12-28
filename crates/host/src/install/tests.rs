@@ -335,6 +335,25 @@ fn an_update_stands_beside_the_old_one_and_can_be_taken_back() {
     rig.engine.remove().unwrap();
 }
 
+// Else a power cut in between leaves no engine, and its devices blocked.
+#[test]
+fn the_same_version_again_takes_the_place_of_its_files_not_of_the_folder() {
+    use std::os::unix::fs::MetadataExt;
+    let rig = rig("again");
+    offer(&rig, "0.30.0", 4);
+    rig.engine.take_in(&rig.incoming, 0).unwrap();
+    let folder = rig.engine.root.join("0.30.0");
+    let before = fs::metadata(&folder).unwrap().ino();
+    fs::write(folder.join("fv"), "broken").unwrap();
+    fs::remove_file(folder.join("LICENSE")).unwrap();
+    offer(&rig, "0.30.0", 4);
+    rig.engine.take_in(&rig.incoming, 4).unwrap();
+    assert_eq!(fs::metadata(&folder).unwrap().ino(), before);
+    assert_ne!(fs::read(folder.join("fv")).unwrap(), b"broken");
+    assert_eq!(rig.engine.facts(&rig.incoming).licence, LICENCE);
+    assert_eq!(names(&rig.engine.root), ["0.30.0", "installed"]);
+}
+
 // The archive was checked before: a disk that is full is not a file that nobody signed.
 #[test]
 fn a_full_disk_is_not_called_a_wrong_file() {

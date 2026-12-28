@@ -304,8 +304,14 @@ impl Engine {
             fs::write(staging.join("LICENSE"), licence).map_err(disk)?;
             fs::write(staging.join(MANIFEST), &copy.manifest).map_err(disk)?;
             let dest = self.root.join(&build.version);
-            let _ = fs::remove_dir_all(&dest);
-            fs::rename(&staging, dest).map_err(disk)?;
+            if dest.is_dir() {
+                // The same version again: file by file, so that there is an engine at any moment.
+                for name in ["LICENSE", MANIFEST, "fv"] {
+                    fs::rename(staging.join(name), dest.join(name)).map_err(disk)?;
+                }
+            } else {
+                fs::rename(&staging, dest).map_err(disk)?;
+            }
             let (current, previous) = self.versions();
             let previous = if current.as_deref() == Some(build.version.as_str()) {
                 previous
