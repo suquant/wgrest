@@ -56,6 +56,9 @@ docker compose up -d
 docker compose exec wgrest wgrest setup-link
 ```
 
+No shell there, as in an app store? [Give it a first password](docs/install.md#container).
+Caddy, Traefik or nginx in front? [Name the proxy](docs/install.md#behind-a-proxy).
+
 </details>
 
 [What it changes on the machine, upgrade, removal](docs/install.md) · [OpenWrt](#on-an-openwrt-router)

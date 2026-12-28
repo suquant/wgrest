@@ -11,6 +11,9 @@ services:
       net.ipv4.ip_forward: "1"
       net.ipv6.conf.all.disable_ipv6: "0"
       net.ipv6.conf.all.forwarding: "1"
+    # environment:
+    #   WGREST_PASSWORD: ""   # the first login without a shell, as "admin": at least 12 characters
+    #   WGREST_PROXY: "dash.example.net 172.20.0.5"   # the page's name, and the IP address of your proxy
     ports:
       - "443:443/tcp"
       - "51820:51820/udp"
