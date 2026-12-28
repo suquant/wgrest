@@ -113,7 +113,7 @@ pub(crate) fn input_drops(found: &[FirewallFound]) -> Vec<FirewallFound> {
 }
 
 /// Whether the kernel has IPv6: one started with `ipv6.disable=1` has none.
-pub(super) fn has_ipv6() -> bool {
+pub(crate) fn has_ipv6() -> bool {
     Path::new("/proc/sys/net/ipv6").exists()
 }
 

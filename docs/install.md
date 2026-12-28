@@ -133,7 +133,8 @@ docker compose exec wgrest wgrest setup-link
 To choose its address, port or range, add an `environment:` with the names of
 [Unattended settings](#unattended-settings) to the file before that. The host needs the WireGuard
 module. In a container wgrest does not see or change the host's ufw or firewalld: open the two
-ports there yourself.
+ports there yourself. If Docker does not start the container because of `net.ipv6`, the host has no
+IPv6: take the two `net.ipv6` lines out of the file.
 
 Without a shell, as in an app store, give the first password in the compose file:
 `environment: { WGREST_PASSWORD: "a long random one of your own" }`, at least 12 characters, and

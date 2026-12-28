@@ -75,3 +75,32 @@ fn an_answer_that_web_would_not_take_is_said_to_be_too_large() {
     assert_eq!(reply.id, 5);
     assert_eq!(reply.reply, Answer::Error(Code::TooLarge.into()));
 }
+
+#[test]
+fn a_kernel_without_ipv6_still_has_the_page() {
+    let inside: Vec<IpAddr> = vec!["10.9.0.1".parse().unwrap(), "fd00:9::1".parse().unwrap()];
+    let at = |server: &Server, ipv6| -> Vec<String> {
+        let all = addresses(server, &inside, ipv6);
+        all.iter().map(SocketAddr::to_string).collect()
+    };
+    let mut server = Server {
+        listen: "[::]:443".parse().unwrap(),
+        ..Server::default()
+    };
+    assert_eq!(at(&server, true), ["[::]:443"]);
+    assert_eq!(at(&server, false), ["0.0.0.0:443"]);
+    server.reachable = Reachable::Vpn;
+    let all = [
+        "127.0.0.1:443",
+        "[::1]:443",
+        "10.9.0.1:443",
+        "[fd00:9::1]:443",
+    ];
+    assert_eq!(at(&server, true), all);
+    assert_eq!(at(&server, false), ["127.0.0.1:443", "10.9.0.1:443"]);
+    // Plain HTTP stays on this machine, with IPv6 or without.
+    server.reachable = Reachable::Anywhere;
+    server.certificate = Certificate::Off("dash.example.net".parse().unwrap());
+    assert_eq!(at(&server, true), ["127.0.0.1:443", "[::1]:443"]);
+    assert_eq!(at(&server, false), ["127.0.0.1:443"]);
+}

@@ -20,6 +20,7 @@ use wgrest_core::model::{Certificate, Change, HostName, Reachable, Server};
 use wgrest_core::wire::{Answer, Do, Listen, Message, Problem, Reply, Via, MAX_LINE};
 
 use super::{said, user, Event, From, Keeper, WEB_ROOT, WEB_USER};
+use crate::net::has_ipv6;
 use crate::{supervise, sys};
 
 /// What may wait to be written to one connection.
@@ -133,23 +134,27 @@ fn names(server: &Server) -> impl Iterator<Item = &HostName> {
     server.address.iter().chain(server.certificate.name())
 }
 
-/// The addresses that the dashboard listens on for these settings.
-fn addresses(server: &Server, inside: &[IpAddr]) -> Vec<SocketAddr> {
+/// The addresses that the dashboard listens on for these settings. A kernel without IPv6 opens no
+/// socket of it, not even the one that takes IPv4 too.
+fn addresses(server: &Server, inside: &[IpAddr], ipv6: bool) -> Vec<SocketAddr> {
     if !server.web {
         return Vec::new();
     }
     let port = server.listen.port();
-    let loopback = [
-        SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
-        SocketAddr::from((Ipv6Addr::LOCALHOST, port)),
-    ];
+    let loopback = [Ipv4Addr::LOCALHOST.into(), Ipv6Addr::LOCALHOST.into()];
+    let these = |inside: &[IpAddr]| {
+        let all = loopback.iter().chain(inside);
+        all.filter(|ip| ipv6 || ip.is_ipv4())
+            .map(|ip| SocketAddr::new(*ip, port))
+            .collect()
+    };
     match (&server.certificate, server.reachable) {
         // Plain HTTP never faces strangers.
-        (Certificate::Off(_), _) => loopback.to_vec(),
-        (_, Reachable::Vpn) => loopback
-            .into_iter()
-            .chain(inside.iter().map(|ip| SocketAddr::new(*ip, port)))
-            .collect(),
+        (Certificate::Off(_), _) => these(&[]),
+        (_, Reachable::Vpn) => these(inside),
+        (_, Reachable::Anywhere) if !ipv6 && server.listen.ip() == Ipv6Addr::UNSPECIFIED => {
+            vec![(Ipv4Addr::UNSPECIFIED, port).into()]
+        }
         (_, Reachable::Anywhere) => vec![server.listen],
     }
 }
@@ -263,15 +268,16 @@ impl Keeper {
             .flatten()
             .collect();
         let inside: Vec<_> = ranges.iter().map(|a| a.addr()).collect();
-        let mut wanted = addresses(new, &inside);
+        let ipv6 = has_ipv6();
+        let mut wanted = addresses(new, &inside, ipv6);
         // One web speaks HTTP or HTTPS: the old sockets are no way in for the other one, and
         // HTTP on them would face strangers.
         let http = |server: &Server| matches!(server.certificate, Certificate::Off(_));
         if http(new) == http(old) {
-            let old = addresses(old, &inside);
+            let old = addresses(old, &inside, ipv6);
             wanted.extend(
                 old.into_iter()
-                    .filter(|a| !addresses(new, &inside).contains(a)),
+                    .filter(|a| !addresses(new, &inside, ipv6).contains(a)),
             );
         }
         web.sockets.retain(|(a, _)| wanted.contains(a));

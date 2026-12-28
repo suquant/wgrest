@@ -30,7 +30,7 @@ mod facts;
 mod leftovers;
 
 pub use facts::facts;
-pub(crate) use facts::{input_drops, interfaces, setting};
+pub(crate) use facts::{has_ipv6, input_drops, interfaces, setting};
 pub use leftovers::remove as remove_leftovers;
 
 /// What we remember of the machine: nothing that a restart may not lose.
@@ -51,7 +51,7 @@ pub enum Wake {
 // ponytail: an address that is no longer wanted stays; `apply(plan, Step::Address)` removes it.
 pub fn up(net: &Network) -> Result<(), Fault> {
     netlink::addr_add(&net.name, net.address4, true)?;
-    if let Some(address) = net.address6.filter(|_| facts::has_ipv6()) {
+    if let Some(address) = net.address6.filter(|_| has_ipv6()) {
         netlink::addr_add(&net.name, address, true)?;
     }
     netlink::link_set(&net.name, mtu(net, &Facts::default()).into(), true)
