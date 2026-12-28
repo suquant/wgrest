@@ -34,7 +34,10 @@ for (const name of ['demo/main.ts', 'demo/server.ts', 'tests/fake-world.ts', 'te
   const source = readFileSync(name, 'utf8').replace(/from '[^']*state\.json' with \{ type: 'json' \}/, "from './state.ts'")
   put(name.replace(/ts$/, 'js'), stripTypeScriptTypes(source).replace(/(from '\.[^']*)\.ts'/g, "$1.js'"))
 }
-put('demo/state.js', `export default ${readFileSync('../tests/doubles/state.json', 'utf8')}`)
+// The sample server of the tests, in the version that this page belongs to.
+const start = JSON.parse(readFileSync('../tests/doubles/state.json', 'utf8'))
+start.state.server.version = /^version = "(.+)"/m.exec(readFileSync('../Cargo.toml', 'utf8'))[1]
+put('demo/state.js', `export default ${JSON.stringify(start)}`)
 put('demo/demo.css', readFileSync('demo/demo.css', 'utf8'))
 
 for (const name of readdirSync(OUT, { recursive: true }).filter((file) => file.endsWith('.html'))) {

@@ -1,4 +1,5 @@
 // What a visitor of the demo does. Every request of the page is recorded: only its own files.
+import { readFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -44,6 +45,12 @@ async function land(page: Page) {
   await expect(heading(page, 'Devices')).toBeVisible()
   await expect(page.getByText('Home server')).toBeVisible()
 }
+
+test('the demo names the version that it was built from', async ({ page }) => {
+  await land(page)
+  const version = /^version = "(.+)"/m.exec(readFileSync('../Cargo.toml', 'utf8'))![1]
+  await expect(page.getByText(`wgrest ${version}, installed`)).toBeVisible()
+})
 
 /** A picture for a person, when DEMO_SHOTS names a folder. */
 const shot = async (page: Page, name: string) => {
