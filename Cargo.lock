@@ -1354,7 +1354,7 @@ dependencies = [
 
 [[package]]
 name = "wgrest"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "qrcodegen",
  "ring",
@@ -1366,7 +1366,7 @@ dependencies = [
 
 [[package]]
 name = "wgrest-core"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "proptest",
  "ring",
@@ -1379,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "wgrest-doubles"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "serde_json",
  "wgrest-core",
@@ -1388,7 +1388,7 @@ dependencies = [
 
 [[package]]
 name = "wgrest-host"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "libc",
  "proptest",
@@ -1403,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "wgrest-web"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "axum",
  "futures-core",
@@ -1552,7 +1552,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "3.1.0"
+version = "3.1.1"
 dependencies = [
  "ring",
  "serde_json",
