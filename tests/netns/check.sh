@@ -89,6 +89,9 @@ NFT
 devices
 packet
 says "another table drops what comes in" dropped_by
+scene=$SCENE SCENE=
+says "another table drops what comes in, and there is no network yet" dropped_by
+SCENE=$scene
 nft add rule inet mine in udp dport 51820 accept
 sleep 5 # after which a client tries again
 whole

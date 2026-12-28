@@ -302,7 +302,7 @@ fn firewalls(nets: &[&Network], state: &State, facts: &Facts, seen: &Seen) -> Ch
     }
     // Another's chain may let us through by a rule of its own: this cannot be read for sure,
     // except that a handshake came in.
-    let heard = nets.iter().all(|n| seen.handshake.contains_key(&n.name));
+    let heard = !nets.is_empty() && nets.iter().all(|n| seen.handshake.contains_key(&n.name));
     let passed = if heard {
         net::input_drops(&facts.firewalls)
     } else {

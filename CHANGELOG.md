@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The check no longer says that all is well with the firewalls when another one drops what comes in and wgrest has no network yet.
 - `wgrest upgrade` in the first minute after a release no longer says that the list is not signed: it takes every file from the version that the list names.
 - A pairing code for the ForestVPN app is asked for again when ForestVPN could not be reached for a moment, and if it stays so, the page says that there is no answer.
 - An entry for another kind of machine in ForestVPN's list of files, in a form that this version does not know, can no longer keep the engine from being installed.
