@@ -38,8 +38,10 @@ pub const ENGINE_LARGEST: usize = 32 << 20;
 pub fn engine_machine() -> &'static str {
     match std::env::consts::ARCH {
         same @ ("x86_64" | "aarch64" | "riscv64") => same,
-        // An ARMv6 machine fails at `--version`, and nothing is installed.
-        "arm" => "armv7",
+        "arm" if cfg!(target_abi = "eabihf") => "armv7",
+        // This build also serves ARMv7 routers without a floating point unit. The engine needs
+        // one: there it fails at `--version`, and nothing is installed.
+        "arm" => "armv6",
         "x86" => "i686",
         "mips" if cfg!(target_endian = "little") => "mipsel",
         "mips" => "mips",

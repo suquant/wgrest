@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A change that takes away the name in the page's address, such as another `Address`, is kept at the new name or at the server's IP address, no longer at the old name (409 `confirm_elsewhere`): a typing mistake in the new name could be kept, and the page was gone. With a token `?confirm=now` still keeps it at once.
 - The last admin who has a password cannot be removed while the others are only invited.
+- On an ARMv6 machine, such as a Raspberry Pi 1 or Zero, wgrest installs ForestVPN's engine of that kind. It asked for the ARMv7 one, which does not run there.
 
 ### Fixed
 
