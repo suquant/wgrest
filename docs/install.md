@@ -36,8 +36,9 @@ the two commands that open it from outside.
 At the end it prints a setup link that works once, and the fingerprint of the certificate. If its
 output goes to a file or another program, as under cloud-init, it prints only how to get them: run
 `wgrest setup-link`. That also helps when you lost the link or your password. The browser warns
-because the server made its own certificate; compare the fingerprint. Open TCP 443 and UDP 51820 in
-your provider's panel.
+because the server made its own certificate; compare the fingerprint, or get
+[a trusted one](#a-trusted-certificate) afterwards. Open TCP 443 and UDP 51820 in your provider's
+panel.
 
 If the install was cut off, by a lost connection or a power cut, run the same line again: it goes
 on from there.
@@ -64,6 +65,21 @@ network beside it, on the next free name and UDP port. A
 wgrest never flushes your firewall. A firewall that you switch on later is named by the check,
 which offers to add the rules; see
 [troubleshooting](troubleshooting.md#other-firewalls).
+
+### A trusted certificate
+
+wgrest gets one from Let's Encrypt by itself, for a name or for the server's public IP address. In
+Settings, Certificate, choose "A trusted one from Let's Encrypt", type the name or the address, and
+press "Keep the change" within a minute, or it undoes itself. If the page asks for it, open the new
+address first and press it there. No certbot, no other web server and no port 80 are needed.
+
+The page has to be on TCP 443, not 444, and open to the Internet; a name has to lead to this server.
+The name or address then appears in a public certificate log. wgrest renews the certificate at half
+its life, for an address every few days, and keeps the old one when a try fails.
+
+From a script, send `{"name":"vpn.example.net"}` or `{"address":"203.0.113.7"}` to
+`POST /api/v1/certificate`, then the `id` of the change to `POST /api/v1/confirm`; see
+[the API](rest-api.md).
 
 ### Upgrade
 
