@@ -185,10 +185,14 @@ impl KeeperLink {
     }
 
     /// Refuses a line that the keeper would not take, which would end the talk and web with it,
-    /// and one too many while the keeper is busy.
+    /// and one too many while the keeper is busy, unless it ends something.
     fn send(&self, id: u64, via: Via, auth: Option<Auth>, act: Do) -> Result<(), Code> {
         let via = Some(via);
-        let end = matches!(act, Do::Unwatch(_));
+        let end = match &act {
+            Do::Unwatch(_) => true,
+            Do::WebReport(report) => report.download.is_none(),
+            _ => false,
+        };
         let line = serde_json::to_vec(&Message { id, via, auth, act });
         let Some(mut line) = line.ok().filter(|l| l.len() <= MAX_LINE) else {
             return Err(Code::TooLarge);
@@ -259,7 +263,7 @@ mod tests {
     use std::task::Poll;
 
     use wgrest_core::model::Secret;
-    use wgrest_core::wire::LinkCode;
+    use wgrest_core::wire::{Job, JobKind, LinkCode, WebReport};
 
     use super::*;
 
@@ -321,6 +325,20 @@ mod tests {
             panic!("{answer:?}");
         };
         assert_eq!(refused.code, Code::SlowDown);
+        // Else the page shows a download that is over until the next report, which can be a day.
+        let send = |report| link.send(0, via(), None, Do::WebReport(report));
+        let job = Some(Job {
+            kind: JobKind::Download,
+            done: 1,
+            total: 2,
+            failed: None,
+        });
+        let going = WebReport {
+            download: job,
+            ..Default::default()
+        };
+        assert!((0..1000).any(|_| send(going.clone()).is_err()));
+        assert_eq!(send(WebReport::default()), Ok(()));
     }
 
     #[test]
