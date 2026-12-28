@@ -277,6 +277,18 @@ test('a stream that goes silent counts as lost', async ({ page }) => {
   await expect(page.getByText('This page has lost the server.', { exact: false })).toBeVisible()
 })
 
+test('a new device is not made for home by accident', async ({ page, request }) => {
+  await logIn(page)
+  await page.goto('/#/devices/add')
+  const note = page.getByText('works only in its own network')
+  await expect(page.getByLabel('Device name')).toBeVisible()
+  await expect(note).toHaveCount(0)
+  await world(request, { server: { address: '192.168.1.2' } })
+  await expect(note).toContainText('192.168.1.2')
+  await page.getByRole('link', { name: 'Set the address' }).click()
+  await expect(page.getByRole('dialog', { name: 'Address' })).toBeVisible()
+})
+
 test('a change that was kept is never called undone', async ({ page, request }) => {
   await logIn(page)
   await world(request, { live: { confirm: { id: 'c', until: 1798102860 } } })

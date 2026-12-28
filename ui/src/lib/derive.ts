@@ -364,10 +364,21 @@ export function range(from: string) {
   return bits ? from : `${ip}/${six ? 128 : 32}`
 }
 
+/** An address that devices find only in the server's own network: of a LAN's range, or a name that only a home router or the machines themselves know. */
+export function homeOnly(address: string | null | undefined): boolean {
+  const range = /^(10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.[\d.]+$|^(f[cd][\da-f]|fe[89ab])[\da-f]:/i
+  const name = /^[^.:]+$|\.(local|lan|home|internal|home\.arpa|fritz\.box)$/i
+  return !!address && (range.test(address) || name.test(address))
+}
+
 /** Where the page is with these settings, when it does not answer at this name. */
 export function elsewhere(s: S['ServerDoc'], host: string) {
   const c = s.certificate
   const name = c === 'own' ? undefined : 'lets_encrypt' in c ? c.lets_encrypt : 'off' in c ? c.off : c.proxy.name
   const answers = /^[\d.]+$|:|^localhost$/.test(host) || [s.address, name].some((n) => n?.toLowerCase() === host)
-  return answers ? undefined : (name ?? s.address ?? "the server's IP address")
+  if (answers) return
+  const known = name ?? s.address
+  const ip = "the server's IP address"
+  // Plain HTTP for a proxy on the same machine: only the proxy leads to the page.
+  return !known ? ip : c !== 'own' && 'off' in c ? known : `${known} or at ${ip}`
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { clock, count, exitName, sentence, sorted } from '../lib/derive.ts'
+import { clock, count, exitName, homeOnly, sentence, sorted } from '../lib/derive.ts'
 import type { S } from '../lib/derive.ts'
 import { request } from '../lib/http.ts'
 import { Banner, Button, Frozen, Icon } from '../ui.tsx'
@@ -35,6 +35,16 @@ export const Link = ({ to, kind = '', icon, children, label }: { to: string; kin
     </a>
   )
 }
+
+export const HomeOnly = ({ address }: { address?: string | null }) =>
+  homeOnly(address) && (
+    <p className="note">
+      Devices look for this server at <span className="mono">{address}</span>, which works only in its own network, such as at home. For use elsewhere, first set its public name or address.{' '}
+      <a className="tap" href="#/settings?change=address">
+        Set the address
+      </a>
+    </p>
+  )
 
 /** In place of "Add device" while there is no network for one. */
 export const NoNetwork = () => (

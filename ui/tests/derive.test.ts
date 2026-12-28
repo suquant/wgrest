@@ -230,7 +230,13 @@ test('a change that takes the name of the page away says where it is then', () =
   const proxy = { proxy: { name: 'dash.example.net', from: '172.20.0.5/32' } }
   for (const host of ['192.0.2.1', '[fd00::1]', 'localhost', 'dash.example.net', 'vpn.example.net'])
     assert.equal(d.elsewhere(at('VPN.example.net', proxy), host), undefined, host)
-  assert.equal(d.elsewhere(at('vpn.example.net', proxy), 'old.example.net'), 'dash.example.net')
-  assert.equal(d.elsewhere(at('vpn.example.net', 'own'), 'dash.example.net'), 'vpn.example.net')
+  assert.equal(d.elsewhere(at('vpn.example.net', proxy), 'old.example.net'), "dash.example.net or at the server's IP address")
+  assert.equal(d.elsewhere(at('vpn.example.net', { off: 'dash.example.net' }), 'old.example.net'), 'dash.example.net')
+  assert.equal(d.elsewhere(at('vpn.example.net', 'own'), 'dash.example.net'), "vpn.example.net or at the server's IP address")
   assert.equal(d.elsewhere(at(null, 'own'), 'dash.example.net'), "the server's IP address")
+})
+
+test('an address that only works at home is told from one that the internet finds', () => {
+  for (const home of ['10.210.0.18', '192.168.1.2', '172.16.0.1', '172.31.255.1', '169.254.3.4', '100.64.0.1', '100.127.9.9', 'nas.fritz.box', 'fd00::1', 'fe80::1', 'umbrel', 'casaos.local', 'nas.home.arpa', 'Server.LAN']) assert.equal(d.homeOnly(home), true, home)
+  for (const out of ['203.0.113.7', '172.32.0.1', '100.63.0.1', '100.128.0.1', '2001:db8::1', 'vpn.example.net', '10.example.net', 'local.example.net', 'fdic.example.net', null, undefined]) assert.equal(d.homeOnly(out), false, String(out))
 })

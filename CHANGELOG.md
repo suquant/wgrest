@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Add device says when the server's address works only in its own network, such as at home, and leads to the setting. The first login gives the server its address, and at home that is often one like 192.168.1.2.
+
+### Fixed
+
+- On a machine whose kernel has no IPv6 (`ipv6.disable=1`), the page did not open with its usual settings; the VPN ran. A container there also needs the two `net.ipv6` lines taken out of the compose file.
+- After a change that takes away the name in the page's address, the page also says that the server's IP address leads to it: at home a public name often does not.
+
 ## [3.1.0] - 2026-12-28
 
 ### Added

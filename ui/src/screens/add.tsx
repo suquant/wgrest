@@ -7,7 +7,7 @@ import { act, quick } from '../store.ts'
 import { go, guard, swap } from '../router.ts'
 import { Ask, Button, Check, Copy, Field, Fold, Form, Icon, Qr, Radios, save, State, useTry } from '../ui.tsx'
 import { request } from '../lib/http.ts'
-import { Back, Gone, Head, Link, NoNetwork, appPossible, name } from './common.tsx'
+import { Back, Gone, Head, HomeOnly, Link, NoNetwork, appPossible, name } from './common.tsx'
 import type { Props } from './common.tsx'
 import { Replace, handed, narrowTouch, whereOptions, write } from './dialogs.tsx'
 import type { Made, Where } from './dialogs.tsx'
@@ -133,6 +133,7 @@ function Name({ state, done }: Props & { done: (made: Made) => void }) {
               <Check name="site" label="This is a router with a network behind it" checked={site} onChange={(e) => setSite(e.target.checked)} />
               {site && <Field label="Its network" name="site_lan" mono hint="For example 203.0.113.128/26" />}
             </Fold>
+            <HomeOnly address={state.server.address} />
             <Button type="submit" kind="main" busy={t.busy && 'Adding…'}>
               Add device
             </Button>
