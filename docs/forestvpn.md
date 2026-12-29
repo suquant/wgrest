@@ -14,8 +14,9 @@ under its own licence. It is not part of any download of wgrest. It is fetched w
 ForestVPN's signature, and removed when you remove it. "Hide ForestVPN" in Settings removes the
 offers.
 
-`fv` 0.36.0 and older do not start on a server whose kernel has no IPv6 (`ipv6.disable=1` in the
-boot line). Networks on WireGuard work there.
+On a server without IPv6 it takes `fv` 0.38 or newer. Older ones do not start where the kernel has none
+(`ipv6.disable=1` in the boot line), and get no connection where it is switched off
+(`net.ipv6.conf.all.disable_ipv6=1`). Networks on WireGuard work in both cases.
 
 The three parts are separate switches and share one program. The exit and the app also share one of
 your account's 10 devices; fvpnq needs no account.
