@@ -51,8 +51,11 @@ pub(crate) fn exit_state(reading: Option<&ExitReading>, now: Now) -> ExitState {
         _ if reading.misses >= 3 => ExitState::NoAnswer {
             since: reading.silent_since.unwrap_or(now.wall),
         },
-        Some(probe) => ExitState::Open { since: probe.at },
-        None => ExitState::Connecting,
+        // An engine that is down between two starts is not open, whatever it answered before.
+        Some(probe) if status.is_none_or(|s| s.state != EngineState::NotRunning) => {
+            ExitState::Open { since: probe.at }
+        }
+        _ => ExitState::Connecting,
     }
 }
 

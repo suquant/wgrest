@@ -245,6 +245,28 @@ fn an_exit_that_is_not_open_is_the_reason() {
         when_down: WhenDown::Direct,
     }];
     assert_eq!(run(&silent, &direct).1, Online);
+    // Down between two starts: what it answered before says nothing of now.
+    let down = |e: &mut ExitReading| {
+        e.status = Some(ExitStatus {
+            state: EngineState::NotRunning,
+            reason: None,
+            until: None,
+            tier: None,
+            location: None,
+            city: None,
+            linked: false,
+            refused_change: None,
+        });
+    };
+    assert_eq!(
+        run(&down, &state),
+        (ExitState::Connecting, no_internet(Code::ExitConnecting))
+    );
+    let gone = |e: &mut ExitReading| {
+        down(e);
+        silent(e);
+    };
+    assert_eq!(run(&gone, &state).0, ExitState::NoAnswer { since: 50 });
     let refused = |reason: &'static str| {
         move |e: &mut ExitReading| {
             e.status = Some(ExitStatus {
