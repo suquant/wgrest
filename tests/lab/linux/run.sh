@@ -210,6 +210,8 @@ ok "a cut download does nothing, at every line"
 source "$HERE/rows.sh"
 # shellcheck source=rows-proxy.sh
 source "$HERE/rows-proxy.sh"
+# shellcheck source=rows-dies.sh
+source "$HERE/rows-dies.sh"
 
 grep -qxF "$LINE" "$ROOT/packaging/host-kit/first-boot.sh" &&
     grep -qxF "  - $LINE" "$ROOT/packaging/host-kit/cloud-init.yaml" &&

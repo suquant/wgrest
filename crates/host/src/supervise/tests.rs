@@ -2,6 +2,7 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use wgrest_core::change::route_allowed;
 use wgrest_core::code::Code;
@@ -156,9 +157,11 @@ fn systemd(name: &str) -> (Systemd, PathBuf) {
         &script,
         format!(
             "#!/bin/sh\necho \"$*\" >>{log}\ncase \"$1\" in\n\
-             is-active) [ -e {dir}/active ] || exit 3 ;;\n\
+             is-active) [ -e {dir}/active ] && {{ echo active; exit 0; }}\n\
+             [ -e {dir}/restarting ] && echo activating; exit 3 ;;\n\
+             show) cat {dir}/shown 2>/dev/null ;;\n\
              start|restart) touch {dir}/active ;;\n\
-             stop) rm -f {dir}/active ;;\nesac\n",
+             stop) rm -f {dir}/active {dir}/restarting ;;\nesac\n",
             log = log.display(),
             dir = dir.display()
         ),
@@ -168,6 +171,7 @@ fn systemd(name: &str) -> (Systemd, PathBuf) {
     let systemd = Systemd {
         units: dir.join("units"),
         systemctl: script.to_str().unwrap().to_owned(),
+        uptime: dir.join("uptime"),
     };
     (systemd, dir)
 }
@@ -200,7 +204,13 @@ fn systemd_starts_what_does_not_run_and_restarts_only_a_new_definition() {
         "[Service]\nExecStart=\nExecStart=/var/lib/wgrest/engine/0.30.0/fv up --ctl\n"
     );
     systemd.ensure(&exit_unit(&["up", "--ctl"])).unwrap();
-    assert_eq!(asked(&dir), ["is-active --quiet wgrest-exit.service"]);
+    assert_eq!(
+        asked(&dir),
+        [
+            "is-active wgrest-exit.service",
+            "show -p NRestarts -p ActiveEnterTimestampMonotonic wgrest-exit.service"
+        ]
+    );
     fs::remove_file(dir.join("active")).unwrap();
     systemd.ensure(&exit_unit(&["up", "--ctl"])).unwrap();
     assert_eq!(
@@ -217,6 +227,35 @@ fn systemd_starts_what_does_not_run_and_restarts_only_a_new_definition() {
     assert!(systemd.running(UnitName::Exit).unwrap());
     systemd.stop(UnitName::Exit).unwrap();
     assert!(!systemd.running(UnitName::Exit).unwrap());
+}
+
+#[test]
+fn a_unit_that_systemd_restarts_is_left_to_its_pauses_and_can_be_stopped() {
+    let (systemd, dir) = systemd("dies");
+    systemd.ensure(&exit_unit(&["up"])).unwrap();
+    fs::rename(dir.join("active"), dir.join("restarting")).unwrap();
+    asked(&dir);
+    systemd.ensure(&exit_unit(&["up"])).unwrap();
+    assert_eq!(asked(&dir), ["is-active wgrest-exit.service"]);
+    assert!(systemd.running(UnitName::Exit).unwrap());
+    systemd.stop(UnitName::Exit).unwrap();
+    assert!(!systemd.running(UnitName::Exit).unwrap());
+}
+
+/// systemd counts the restarts of a unit for ever, and its pause grows with them.
+#[test]
+fn a_unit_that_has_been_sound_for_a_minute_starts_its_pauses_anew() {
+    let (systemd, dir) = systemd("sound");
+    systemd.ensure(&exit_unit(&["up"])).unwrap();
+    let reset = "reset-failed wgrest-exit.service".to_owned();
+    for (restarts, since, expected) in [(3, 30, true), (3, 50, false), (0, 30, false)] {
+        let shown = format!("NRestarts={restarts}\nActiveEnterTimestampMonotonic={since}000000\n");
+        fs::write(dir.join("shown"), shown).unwrap();
+        fs::write(dir.join("uptime"), "100.50 1.00\n").unwrap();
+        asked(&dir);
+        systemd.ensure(&exit_unit(&["up"])).unwrap();
+        assert_eq!(asked(&dir).contains(&reset), expected, "{restarts} {since}");
+    }
 }
 
 #[test]
@@ -300,10 +339,51 @@ fn children_are_started_once_replaced_on_change_and_ended() {
     assert_eq!(children(), Vec::<u32>::new());
     child.stop(name.clone()).unwrap();
     // One that ended by itself is started again.
-    child.ensure(&unit("0")).unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(200));
+    let t = Instant::now();
+    child.ensure_at(&unit("0"), t).unwrap();
+    ended(&child, &name);
+    child
+        .ensure_at(&unit("0"), t + Duration::from_secs(1))
+        .unwrap();
+    assert_eq!(children().len(), 1);
+    ended(&child, &name);
+    child.stop(name.clone()).unwrap();
     assert!(!child.running(name.clone()).unwrap());
-    assert_eq!(children(), Vec::<u32>::new());
+}
+
+/// Until the child that runs now has ended and is collected; the unit is still to run.
+fn ended(child: &Child, name: &UnitName) {
+    while !children().is_empty() {
+        assert!(child.running(name.clone()).unwrap());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn a_child_that_ends_at_its_start_is_started_again_after_longer_and_longer_pauses() {
+    let _alone = CHILDREN_TESTS.lock().unwrap();
+    let child = Child::default();
+    let unit = Unit {
+        name: UnitName::Exit,
+        program: "/bin/true".into(),
+        args: Vec::new(),
+    };
+    let mut at = Instant::now();
+    child.ensure_at(&unit, at).unwrap();
+    ended(&child, &unit.name);
+    // The last but two ran for 200 s: it was sound, and the pauses start anew.
+    for pause in [1, 2, 4, 8, 16, 32, 60, 60, 200, 1, 2] {
+        let early = at + Duration::from_secs(pause.min(60)) - Duration::from_millis(1);
+        at += Duration::from_secs(pause);
+        if pause <= 60 {
+            child.ensure_at(&unit, early).unwrap();
+            assert_eq!(children(), Vec::<u32>::new(), "before {pause} s");
+        }
+        child.ensure_at(&unit, at).unwrap();
+        assert_eq!(children().len(), 1, "after {pause} s");
+        ended(&child, &unit.name);
+    }
+    child.stop(unit.name.clone()).unwrap();
 }
 
 /// What the keeper was started with may name a secret of the container.

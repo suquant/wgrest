@@ -35,15 +35,16 @@ fn fault(code: Code, reason: &str) -> Fault {
     }
 }
 
-/// Runs `systemctl`; the code it ended with.
-fn systemctl(program: &str, args: &[&str]) -> Result<Option<i32>, Fault> {
-    let out = sys::run(&mut Pass::default(), program, args, b"")
-        .map_err(|_| fault(Code::NotApplied, program))?;
-    Ok(out.status.code())
+/// A unit that has run for this long is sound: the longest pause between two of its starts.
+const SOUND: Duration = Duration::from_secs(60);
+
+/// Runs `systemctl`; how it ended and what it said.
+fn systemctl(program: &str, args: &[&str]) -> Result<sys::Output, Fault> {
+    sys::run(&mut Pass::default(), program, args, b"").map_err(|_| fault(Code::NotApplied, program))
 }
 
 fn done(program: &str, args: &[&str]) -> Result<(), Fault> {
-    if systemctl(program, args)? == Some(0) {
+    if systemctl(program, args)?.status.success() {
         Ok(())
     } else {
         Err(fault(Code::NotApplied, &args.join(" ")))
@@ -64,6 +65,7 @@ fn plain(word: &str) -> bool {
 pub struct Systemd {
     units: PathBuf,
     systemctl: String,
+    uptime: PathBuf,
 }
 
 impl Default for Systemd {
@@ -71,7 +73,59 @@ impl Default for Systemd {
         Self {
             units: "/run/systemd/system".into(),
             systemctl: "systemctl".to_owned(),
+            uptime: "/proc/uptime".into(),
         }
+    }
+}
+
+/// What systemd says of a unit.
+#[derive(PartialEq, Eq)]
+enum Is {
+    Up,
+    /// Starting, or between two starts: systemd starts it again by itself.
+    Coming,
+    Down,
+}
+
+impl Systemd {
+    fn is(&self, name: &str) -> Result<Is, Fault> {
+        let out = systemctl(&self.systemctl, &["is-active", name])?;
+        match out.status.code() {
+            Some(0) => Ok(Is::Up),
+            // Not active, and not known. Any other code: systemd was not asked at all.
+            Some(3) if out.stdout.starts_with(b"activating") => Ok(Is::Coming),
+            Some(3 | 4) => Ok(Is::Down),
+            _ => Err(fault(Code::NotApplied, name)),
+        }
+    }
+
+    /// systemd makes the pause longer with every restart and never shorter. A unit that has been
+    /// sound for a while gets the short one again, so that it is back at once if it ends.
+    fn forget_restarts(&self, name: &str) -> Result<(), Fault> {
+        let shown = [
+            "show",
+            "-p",
+            "NRestarts",
+            "-p",
+            "ActiveEnterTimestampMonotonic",
+            name,
+        ];
+        let out = systemctl(&self.systemctl, &shown)?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let number = |key: &str| {
+            let value = text.lines().find_map(|line| line.strip_prefix(key));
+            value.and_then(|v| v.parse::<u64>().ok()).unwrap_or(0)
+        };
+        if number("NRestarts=") == 0 {
+            return Ok(());
+        }
+        let since = Duration::from_micros(number("ActiveEnterTimestampMonotonic="));
+        let uptime = fs::read_to_string(&self.uptime).unwrap_or_default();
+        let up = uptime.split(['.', ' ']).next().and_then(|s| s.parse().ok());
+        if Duration::from_secs(up.unwrap_or(0)).saturating_sub(since) < SOUND {
+            return Ok(());
+        }
+        done(&self.systemctl, &["reset-failed", name])
     }
 }
 
@@ -93,10 +147,12 @@ impl Supervisor for Systemd {
         // What systemd was last told to run; it reads only the files that end in `.conf`.
         let applied = folder.join("applied");
         if fs::read_to_string(&applied).is_ok_and(|old| old == text) {
-            if self.running(unit.name.clone())? {
-                return Ok(());
-            }
-            return done(&self.systemctl, &["start", "--no-block", &name]);
+            return match self.is(&name)? {
+                Is::Up => self.forget_restarts(&name),
+                // A start from here would pass over its pause.
+                Is::Coming => Ok(()),
+                Is::Down => done(&self.systemctl, &["start", "--no-block", &name]),
+            };
         }
         let failed = |e: std::io::Error| fault(Code::NotApplied, &e.to_string());
         // Emptied first and written last, so that a run that is cut is done again from the start.
@@ -119,13 +175,7 @@ impl Supervisor for Systemd {
     }
 
     fn running(&self, name: UnitName) -> Result<bool, Fault> {
-        let name = name.to_string();
-        match systemctl(&self.systemctl, &["is-active", "--quiet", &name])? {
-            Some(0) => Ok(true),
-            // Not active, and not known. Any other code: systemd was not asked at all.
-            Some(3 | 4) => Ok(false),
-            _ => Err(fault(Code::NotApplied, &name)),
-        }
+        Ok(self.is(&name.to_string())? != Is::Down)
     }
 }
 
@@ -139,7 +189,27 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Children of the keeper, in a container. There is no sandbox here.
 #[derive(Debug, Default)]
 pub struct Child {
-    running: Mutex<HashMap<UnitName, (std::process::Child, Unit)>>,
+    running: Mutex<HashMap<UnitName, Run>>,
+}
+
+/// A unit that is to run.
+#[derive(Debug)]
+struct Run {
+    /// None once it has ended and was collected.
+    process: Option<std::process::Child>,
+    unit: Unit,
+    started: Instant,
+    /// How many starts before this one ended early.
+    early: u32,
+}
+
+impl Run {
+    fn lives(&mut self) -> bool {
+        if !self.process.as_mut().is_some_and(alive) {
+            self.process = None;
+        }
+        self.process.is_some()
+    }
 }
 
 /// Whether it still runs; one that ended is collected.
@@ -164,18 +234,28 @@ fn end(mut child: std::process::Child) {
     }
 }
 
-impl Supervisor for Child {
-    fn ensure(&self, unit: &Unit) -> Result<(), Fault> {
+impl Child {
+    /// `ensure` at `now`. One that ends early is started again after 1, 2, 4 ... 60 s.
+    fn ensure_at(&self, unit: &Unit, now: Instant) -> Result<(), Fault> {
         if unit.program.as_os_str().is_empty() {
             return Err(fault(Code::EngineMissing, ""));
         }
         let mut running = lock(&self.running);
-        if let Some((mut child, was)) = running.remove(&unit.name) {
-            if alive(&mut child) {
-                if &was == unit {
-                    running.insert(unit.name.clone(), (child, was));
+        let mut early = 0;
+        if let Some(mut was) = running.remove(&unit.name) {
+            let lives = was.lives();
+            if &was.unit == unit {
+                let ran = now.saturating_duration_since(was.started);
+                let pause = Duration::from_secs(1 << was.early.min(6)).min(SOUND);
+                if lives || ran < pause {
+                    running.insert(unit.name.clone(), was);
                     return Ok(());
                 }
+                // More than the longest pause, or the next start would count as early too.
+                if ran < 2 * SOUND {
+                    early = was.early.saturating_add(1);
+                }
+            } else if let Some(child) = was.process {
                 end(child);
             }
         }
@@ -190,21 +270,36 @@ impl Supervisor for Child {
             .spawn()
             .map_err(|e| fault(Code::NotApplied, &e.to_string()))?;
         ours.push(child.id());
-        running.insert(unit.name.clone(), (child, unit.clone()));
+        let run = Run {
+            process: Some(child),
+            unit: unit.clone(),
+            started: now,
+            early,
+        };
+        running.insert(unit.name.clone(), run);
         Ok(())
+    }
+}
+
+impl Supervisor for Child {
+    fn ensure(&self, unit: &Unit) -> Result<(), Fault> {
+        self.ensure_at(unit, Instant::now())
     }
 
     fn stop(&self, name: UnitName) -> Result<(), Fault> {
-        if let Some((child, _)) = lock(&self.running).remove(&name) {
-            end(child);
+        if let Some(mut run) = lock(&self.running).remove(&name) {
+            if run.lives() {
+                if let Some(child) = run.process {
+                    end(child);
+                }
+            }
         }
         Ok(())
     }
 
+    // Also one that waits for its next start, as under systemd and procd.
     fn running(&self, name: UnitName) -> Result<bool, Fault> {
-        Ok(lock(&self.running)
-            .get_mut(&name)
-            .is_some_and(|(child, _)| alive(child)))
+        Ok(lock(&self.running).get_mut(&name).map(Run::lives).is_some())
     }
 }
 

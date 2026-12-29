@@ -103,7 +103,7 @@ pub trait Supervisor: Send + Sync {
     fn ensure(&self, unit: &Unit) -> Result<(), Fault>;
     /// Stops it; a unit that does not run is fine.
     fn stop(&self, name: UnitName) -> Result<(), Fault>;
-    /// Whether it runs now.
+    /// Whether it is to be stopped: it runs, or it ended and is started again.
     fn running(&self, name: UnitName) -> Result<bool, Fault>;
 }
 
