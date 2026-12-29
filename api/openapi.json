@@ -754,8 +754,7 @@
           "not_possible_here",
           "busy",
           "page_port_taken",
-          "confirm_elsewhere",
-          "page_no_ipv6"
+          "confirm_elsewhere"
         ],
         "type": "string"
       },

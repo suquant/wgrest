@@ -780,12 +780,18 @@ fn a_network_that_is_looked_after_already_or_is_not_there() {
 #[test]
 fn a_kernel_without_ipv6_is_said_by_the_check_and_shows_no_ipv6_address() {
     let fake = fake("no-six", &[], |json| {
-        json["live"]["faults"] = serde_json::json!([{"step": "listen", "network": null,
-            "code": "page_no_ipv6", "values": {"port": 8443}, "since": 0}]);
-        json["state"]["server"]["no_ipv6"] = true.into();
+        let server = &mut json["state"]["server"];
+        server["no_ipv6"] = true.into();
+        server["listen"] = "[fd00::1]:8443".into();
+        server["certificate"] = "own".into();
+        server["reachable"] = "anywhere".into();
     });
+    // No fault says it: the check works it out from the settings.
     let out = refused(&fake, "check");
-    assert!(out.contains("page: ") && out.contains("[::]:8443"), "{out}");
+    assert!(
+        out.contains("page: ") && out.contains("192.0.2.1:8443") && out.contains("[::]:8443"),
+        "{out}"
+    );
     said(&fake, "device add tablet");
     let out = said(&fake, "device show tablet");
     assert!(out.contains(" 10.") && !out.contains(" fd"), "{out}");

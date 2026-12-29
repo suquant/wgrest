@@ -206,7 +206,7 @@ export function firewallCommands(tool: string | number | undefined, network: str
   return `iptables -I DOCKER-USER -i ${network} -o ${uplink} ${ours}\niptables -I DOCKER-USER -o ${network} -m conntrack --ctstate RELATED,ESTABLISHED ${ours}`
 }
 
-const NOTICES = ['disk_full', 'clock_unsure', 'certificate_expiring', 'kept_removing', 'route_left_out', 'page_port_taken', 'page_no_ipv6', 'file_invalid', 'port_missing']
+const NOTICES = ['disk_full', 'clock_unsure', 'certificate_expiring', 'kept_removing', 'route_left_out', 'page_port_taken', 'file_invalid', 'port_missing']
 
 /** IPv6 in fact: a kernel without it gives devices none, whatever is set. */
 export const ipv6On = (server: S['ServerDoc']) => server.ipv6 && !server.no_ipv6

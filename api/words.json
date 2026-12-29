@@ -69,7 +69,6 @@
  "not_ready": "This is not available yet.",
  "package_owns_routing": "ForestVPN is not available on this router yet.",
  "page_port_taken": "Another program uses TCP {port}, so this page does not answer there.",
-  "page_no_ipv6": "This machine's kernel has no IPv6, and the page is set to listen on an IPv6 address only, so it does not open. Change the Listen line in wgrest.conf to an IPv4 address of this machine, as 192.0.2.1:{port}, or to [::]:{port} for all of them.",
  "pairing_https": "An account number needs HTTPS. Use the code instead.",
  "password_again": "Type your password again.",
  "password_short": "Use at least 12 characters.",

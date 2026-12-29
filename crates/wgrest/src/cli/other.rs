@@ -2,11 +2,11 @@
 
 use std::fs::OpenOptions;
 use std::io::Write as _;
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::os::unix::fs::OpenOptionsExt;
 
 use wgrest_core::code::{Code, Values};
-use wgrest_core::model::{Certificate, Secret};
+use wgrest_core::model::{Certificate, Reachable, Secret};
 use wgrest_core::wire::{
     Answer, BackupAsk, CheckAsk, CheckResult, Do, Document, Read, RestoreAsk, ServerDoc, StateDoc,
     WrittenObject,
@@ -100,17 +100,32 @@ pub fn check(shell: &mut Shell, rest: &[String]) -> Done {
         shell.say(format_args!("{name}: {result}"))?;
     }
     // The page's own address is no step of a device's way, and nobody can read it on the page.
-    for fault in shell.live()?.faults {
-        if fault.code == Code::PageNoIpv6 {
-            broken = true;
-            let words = words::sentence(fault.code, &fault.values);
-            shell.say(format_args!("page: {words}"))?;
-        }
+    if let Some(words) = page_unopened(&shell.state()?.server) {
+        broken = true;
+        shell.say(format_args!("page: {words}"))?;
     }
     if broken {
         return Err(Fail::Said("The check found a fault.".to_owned()));
     }
     Ok(())
+}
+
+/// A kernel without IPv6 opens nothing for one IPv6 address. It is no fault of the live document:
+/// one that 3.1.1 did not show would make `wgrest upgrade` put 3.1.1 back.
+// ponytail: the state does not say `Web = off`; with all of this and that, the check still says it.
+fn page_unopened(server: &ServerDoc) -> Option<String> {
+    let listen: SocketAddr = server.listen.parse().ok()?;
+    // Plain HTTP and "VPN only" listen on other addresses than this one.
+    let used = !matches!(server.certificate, Certificate::Off(_))
+        && server.reachable == Reachable::Anywhere;
+    let port = listen.port();
+    (server.no_ipv6 && used && listen.is_ipv6() && !listen.ip().is_unspecified()).then(|| {
+        format!(
+            "This machine's kernel has no IPv6, and the page is set to listen on an IPv6 address \
+             only, so it does not open. Change the Listen line in wgrest.conf to an IPv4 address of \
+             this machine, as 192.0.2.1:{port}, or to [::]:{port} for all of them."
+        )
+    })
 }
 
 pub fn backup(shell: &mut Shell, rest: &[String]) -> Done {
