@@ -53,7 +53,7 @@ export function refusedPlace(change: S['RefusedChange'], place: string, city: st
   const stays = `The exit stays ${city ? `in ${city}` : 'where it was'}`
   const { again } = change
   const next = again ? `, and wgrest tries ${place} again ${again - now > 86400 ? `on ${day(again)} ` : ''}at ${clock(again)}.` : `. Choose ${place} again to try.`
-  return `${place} could not be used: ${why}. ${stays}${next}`
+  return `${place.charAt(0).toUpperCase()}${place.slice(1)} could not be used: ${why}. ${stays}${next}`
 }
 
 /** "No internet: <short reason>" in a row. */

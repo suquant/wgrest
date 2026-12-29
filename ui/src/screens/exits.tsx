@@ -334,7 +334,7 @@ export function Exit({ state, live, now, route }: Props) {
   const locked = forest && state.server.openwrt
   const refused = forest ? live.forestvpn?.refused_change : undefined
   const places = usePlaces(!!refused)
-  const refusedName = refused && (refused.location === 'smart' ? 'The nearest place' : (places?.find((p) => p.id === refused.location)?.city ?? refused.location))
+  const refusedName = refused && (refused.location === 'smart' ? 'the nearest place' : (places?.find((p) => p.id === refused.location)?.city ?? refused.location))
   const devices = used.length ? `${used.length}: ${list(used.map((d) => d.name))}` : 'No devices'
   return (
     <>

@@ -255,4 +255,8 @@ test('a refused change of place says where the exit stays and what comes next', 
     d.refusedPlace(change('cp.client_too_old'), 'Frankfurt', null, true, now),
     'Frankfurt could not be used: ForestVPN refused it (cp.client_too_old). The exit stays where it was. Choose Frankfurt again to try.',
   )
+  assert.equal(
+    d.refusedPlace(change('cp.client_too_old'), 'the nearest place', null, true, now),
+    'The nearest place could not be used: ForestVPN refused it (cp.client_too_old). The exit stays where it was. Choose the nearest place again to try.',
+  )
 })
