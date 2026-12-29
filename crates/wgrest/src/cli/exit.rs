@@ -1,5 +1,7 @@
 //! `wgrest exit`: where the internet traffic of devices leaves.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use wgrest_core::code::{Code, Values};
 use wgrest_core::model::{
     Change, ExitId, NewExit, NewFileExit, NewForestVpnExit, Secret, WhenDown,
@@ -140,19 +142,27 @@ fn list(shell: &mut Shell) -> Done {
             let city = account.city.as_deref();
             let direct = (state.exits.iter())
                 .any(|e| e.id == ExitId::ForestVpn && e.when_down == WhenDown::Direct);
-            shell.say(refused(change, city, free, direct, state.server.container))?;
+            let exit = live.exits.get(&ExitId::ForestVpn);
+            let stays = matches!(exit, Some(ExitState::Open { .. } | ExitState::Off));
+            let now = SystemTime::now().duration_since(UNIX_EPOCH);
+            let now = now.unwrap_or_default().as_secs();
+            let container = state.server.container;
+            shell.say(refused(change, city, free, direct, container, stays, now))?;
         }
     }
     apps(shell)
 }
 
-/// What became of a choice of place that ForestVPN refused.
+/// What became of a choice of place that ForestVPN refused. `stays`: the exit is open, or no
+/// device uses it, so it can be said that it stays where it is.
 fn refused(
     change: &RefusedChange,
     city: Option<&str>,
     free: bool,
     direct: bool,
     container: bool,
+    stays: bool,
+    now: u64,
 ) -> String {
     let place = words::clean(&change.location.to_string());
     let why = match change.code.as_str() {
@@ -162,20 +172,33 @@ fn refused(
         "cp.quota_exceeded" | "cp.data_cap_reached" => "the plan's limit is used up".to_owned(),
         code => format!("ForestVPN refused it ({})", words::clean(code)),
     };
-    let stays = city.map_or("where it was".to_owned(), |c| {
-        format!("in {}", words::clean(c))
+    let stays = stays.then(|| {
+        let at = city.map_or("where it was".to_owned(), |c| {
+            format!("in {}", words::clean(c))
+        });
+        format!(" The exit stays {at} for now")
     });
-    let next = match change.again {
-        Some(at) => format!(", and wgrest tries {place} again at {}.", words::time(at)),
+    let mut said = format!("{place} could not be used: {why}.");
+    match change.again {
+        Some(at) => {
+            let when = if at > now {
+                format!("at {}", words::time(at))
+            } else {
+                "as soon as the exit runs".to_owned()
+            };
+            let stays = stays.map_or(" ".to_owned(), |s| format!("{s}, and "));
+            said += &format!("{stays}wgrest tries {place} again {when}.");
+        }
         None => {
             // The exit is replaced as a whole: what it does while down has to be said again.
             let direct = if direct { " --direct" } else { "" };
             let again = format!("exit forestvpn {place}{direct} --yes");
             let again = words::command(container, &again);
-            format!(". To try again: {again}")
+            let stays = stays.map_or(String::new(), |s| format!("{s}."));
+            said += &format!("{stays} To try again: {again}");
         }
-    };
-    format!("{place} could not be used: {why}. The exit stays {stays}{next}")
+    }
+    said
 }
 
 /// Whether the ForestVPN apps of the account can use this server.
@@ -210,11 +233,24 @@ mod tests {
 
     #[test]
     fn a_refused_place_is_said_with_where_the_exit_stays_and_what_comes_next() {
-        let quota = change("cp.quota_exceeded", Some(1_800_000_000));
+        const AT: u64 = 1_800_000_000;
+        let quota = change("cp.quota_exceeded", Some(AT));
         assert_eq!(
-            refused(&quota, Some("Amsterdam"), true, false, false),
-            "smart could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam, \
-             and wgrest tries smart again at 2027-01-15 08:00 UTC."
+            refused(&quota, Some("Amsterdam"), true, false, false, true, AT - 1),
+            "smart could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam \
+             for now, and wgrest tries smart again at 2027-01-15 08:00 UTC."
+        );
+        // Used up, down or connecting: nothing is said of where the exit stays.
+        assert_eq!(
+            refused(&quota, Some("Amsterdam"), true, false, false, false, AT - 1),
+            "smart could not be used: ForestVPN Free is used up for now. wgrest tries smart again \
+             at 2027-01-15 08:00 UTC."
+        );
+        // The engine was down at that time: it is not said as if it were still to come.
+        assert_eq!(
+            refused(&quota, Some("Amsterdam"), true, false, false, false, AT),
+            "smart could not be used: ForestVPN Free is used up for now. wgrest tries smart again \
+             as soon as the exit runs."
         );
         assert_eq!(
             refused(
@@ -222,10 +258,12 @@ mod tests {
                 None,
                 false,
                 false,
-                false
+                false,
+                true,
+                AT
             ),
-            "smart could not be used: the plan's limit is used up. The exit stays where it was. \
-             To try again: wgrest exit forestvpn smart --yes"
+            "smart could not be used: the plan's limit is used up. The exit stays where it was for \
+             now. To try again: wgrest exit forestvpn smart --yes"
         );
         assert_eq!(
             refused(
@@ -233,16 +271,17 @@ mod tests {
                 Some("Amsterdam"),
                 false,
                 false,
-                false
+                false,
+                false,
+                AT
             ),
-            "smart could not be used: ForestVPN refused it (cp.client_too_old). The exit stays in \
-             Amsterdam. To try again: wgrest exit forestvpn smart --yes"
+            "smart could not be used: ForestVPN refused it (cp.client_too_old). To try again: \
+             wgrest exit forestvpn smart --yes"
         );
 
         // Without --direct the command would also change what happens when the exit is down.
-        assert!(
-            refused(&change("cp.client_too_old", None), None, true, true, false)
-                .ends_with("To try again: wgrest exit forestvpn smart --direct --yes")
-        );
+        let change = change("cp.client_too_old", None);
+        assert!(refused(&change, None, true, true, false, true, AT)
+            .ends_with("To try again: wgrest exit forestvpn smart --direct --yes"));
     }
 }

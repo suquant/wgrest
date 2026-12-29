@@ -46,14 +46,15 @@ export function sentence(code: string, values: Values = {}): string {
 
 const at = (value: string | number | undefined) => (typeof value === 'number' ? clock(value) : (value ?? '–'))
 
-/** What became of a choice of place that ForestVPN refused; `city` is where the exit stays. */
-export function refusedPlace(change: S['RefusedChange'], place: string, city: string | null | undefined, free: boolean, now: number): string {
+/** What became of a choice of place that ForestVPN refused; `city` is where the exit stays, said only with `stays`: it is open, or no device uses it. */
+export function refusedPlace(change: S['RefusedChange'], place: string, city: string | null | undefined, free: boolean, now: number, stays: boolean): string {
   const limit = change.code === 'cp.quota_exceeded' || change.code === 'cp.data_cap_reached'
   const why = !limit ? `ForestVPN refused it (${change.code})` : free ? 'ForestVPN Free is used up for now' : "the plan's limit is used up"
-  const stays = `The exit stays ${city ? `in ${city}` : 'where it was'}`
+  const kept = stays ? ` The exit stays ${city ? `in ${city}` : 'where it was'} for now` : ''
   const { again } = change
-  const next = again ? `, and wgrest tries ${place} again ${again - now > 86400 ? `on ${day(again)} ` : ''}at ${clock(again)}.` : `. Choose ${place} again to try.`
-  return `${place.charAt(0).toUpperCase()}${place.slice(1)} could not be used: ${why}. ${stays}${next}`
+  const when = !again ? '' : again > now ? `${again - now > 86400 ? `on ${day(again)} ` : ''}at ${clock(again)}` : 'as soon as the exit runs'
+  const next = again ? `${kept ? `${kept}, and ` : ' '}wgrest tries ${place} again ${when}.` : `${kept ? `${kept}.` : ''} Choose ${place} again to try.`
+  return `${place.charAt(0).toUpperCase()}${place.slice(1)} could not be used: ${why}.${next}`
 }
 
 /** "No internet: <short reason>" in a row. */

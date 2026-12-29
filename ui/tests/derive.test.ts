@@ -244,20 +244,23 @@ test('an address that only works at home is told from one that the internet find
 
 test('a refused change of place says where the exit stays and what comes next', () => {
   const change = (code: string, again?: number) => ({ location: 'de-fra', code, again })
+  const quota = change('cp.quota_exceeded', now + 7200)
+  const why = 'Frankfurt could not be used: ForestVPN Free is used up for now.'
+  assert.equal(d.refusedPlace(quota, 'Frankfurt', 'Amsterdam', true, now, true), `${why} The exit stays in Amsterdam for now, and wgrest tries Frankfurt again at ${d.clock(now + 7200)}.`)
+  // Used up, down or connecting: nothing is said of where the exit stays.
+  assert.equal(d.refusedPlace(quota, 'Frankfurt', 'Amsterdam', true, now, false), `${why} wgrest tries Frankfurt again at ${d.clock(now + 7200)}.`)
+  // The engine was down at that time: it is not said as if it were still to come.
+  assert.equal(d.refusedPlace(quota, 'Frankfurt', 'Amsterdam', true, now + 7200, false), `${why} wgrest tries Frankfurt again as soon as the exit runs.`)
   assert.equal(
-    d.refusedPlace(change('cp.quota_exceeded', now + 7200), 'Frankfurt', 'Amsterdam', true, now),
-    `Frankfurt could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam, and wgrest tries Frankfurt again at ${d.clock(now + 7200)}.`,
+    d.refusedPlace(change('cp.data_cap_reached', now + 3 * 86400), 'Frankfurt', 'Amsterdam', false, now, true),
+    `Frankfurt could not be used: the plan's limit is used up. The exit stays in Amsterdam for now, and wgrest tries Frankfurt again on ${d.day(now + 3 * 86400)} at ${d.clock(now + 3 * 86400)}.`,
   )
   assert.equal(
-    d.refusedPlace(change('cp.data_cap_reached', now + 3 * 86400), 'Frankfurt', 'Amsterdam', false, now),
-    `Frankfurt could not be used: the plan's limit is used up. The exit stays in Amsterdam, and wgrest tries Frankfurt again on ${d.day(now + 3 * 86400)} at ${d.clock(now + 3 * 86400)}.`,
+    d.refusedPlace(change('cp.client_too_old'), 'Frankfurt', null, true, now, true),
+    'Frankfurt could not be used: ForestVPN refused it (cp.client_too_old). The exit stays where it was for now. Choose Frankfurt again to try.',
   )
   assert.equal(
-    d.refusedPlace(change('cp.client_too_old'), 'Frankfurt', null, true, now),
-    'Frankfurt could not be used: ForestVPN refused it (cp.client_too_old). The exit stays where it was. Choose Frankfurt again to try.',
-  )
-  assert.equal(
-    d.refusedPlace(change('cp.client_too_old'), 'the nearest place', null, true, now),
-    'The nearest place could not be used: ForestVPN refused it (cp.client_too_old). The exit stays where it was. Choose the nearest place again to try.',
+    d.refusedPlace(change('cp.client_too_old'), 'the nearest place', null, true, now, false),
+    'The nearest place could not be used: ForestVPN refused it (cp.client_too_old). Choose the nearest place again to try.',
   )
 })

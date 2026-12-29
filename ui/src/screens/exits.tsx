@@ -356,7 +356,7 @@ export function Exit({ state, live, now, route }: Props) {
           <Fact term="Location" change={locked ? undefined : () => setOpen('place')}>
             {/* A refused place is in the file, and not in use. */}
             {live.forestvpn?.city ?? (refused ? '–' : (exit?.location ?? '–'))}
-            {refused && <p>{refusedPlace(refused, refusedName!, live.forestvpn?.city, !premium, now)}</p>}
+            {refused && <p>{refusedPlace(refused, refusedName!, live.forestvpn?.city, !premium, now, l?.state === 'open' || l?.state === 'off')}</p>}
           </Fact>
         )}
         {exit && (
