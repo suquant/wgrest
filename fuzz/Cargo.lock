@@ -289,7 +289,7 @@ checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
 
 [[package]]
 name = "wgrest-core"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "ring",
  "serde",
@@ -310,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "wgrest-host"
-version = "3.1.1"
+version = "3.2.0"
 dependencies = [
  "libc",
  "ring",
