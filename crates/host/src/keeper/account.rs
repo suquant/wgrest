@@ -297,7 +297,7 @@ impl Keeper {
         self.away.next = Duration::ZERO;
     }
 
-    fn keep_refused(&mut self, refused: Option<Refused>) {
+    pub(super) fn keep_refused(&mut self, refused: Option<Refused>) {
         if self.away.refused == refused {
             return;
         }

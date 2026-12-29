@@ -305,7 +305,11 @@ impl Keeper {
         if over.is_some_and(|by| !self.engine_works(by.saturating_sub(TRIAL / 3))) {
             eprintln!("the new engine does not answer");
             match self.parts.machine.engine_back() {
-                Ok(()) => self.run_routine(),
+                Ok(()) => {
+                    // An engine before 0.38 ends its connection when it is refused.
+                    self.keep_refused(None);
+                    self.run_routine();
+                }
                 Err(e) => eprintln!("engine: {}", e.code),
             }
         }

@@ -621,3 +621,19 @@ fn the_kept_word_goes_with_the_exit_it_was_given_for() {
         std::fs::read_to_string(&kept).unwrap().is_empty()
     });
 }
+
+// An engine before 0.38 ends its connection when it is refused: it is not tried later.
+#[test]
+fn the_kept_word_does_not_go_back_to_the_old_engine() {
+    let (world, mut keeper, _) = refused(true, Some(7200));
+    let session = session(&mut keeper);
+    assert_eq!(ask(&mut keeper, &session, json!("engine_install")), "done");
+    *lock(&world.silent) = true;
+    reads(&world, &mut keeper, 11);
+    later(&world, &mut keeper, 61);
+    until(&mut keeper, |_| {
+        lock(&world.order).contains(&"engine_back".to_owned())
+    });
+    let kept = lock(&world.folder).clone().unwrap().join("refused");
+    assert_eq!(std::fs::read_to_string(kept).unwrap(), "");
+}
