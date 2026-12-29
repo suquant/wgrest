@@ -149,7 +149,10 @@ fn show(shell: &mut Shell, name: &str) -> Done {
     shell.say(standing(&d.admission, seen, live.at))?;
     shell.say(format_args!("Network: {}", d.network))?;
     shell.say(format_args!("Exit: {}", d.exit))?;
-    for address in [d.address4.map(Into::into), d.address6.map(Into::into)] {
+    let six = d
+        .address6
+        .filter(|_| state.server.ipv6 && !state.server.no_ipv6);
+    for address in [d.address4.map(Into::into), six.map(Into::into)] {
         let address: Option<std::net::IpAddr> = address;
         if let Some(address) = address {
             shell.say(format_args!("Address: {address}"))?;

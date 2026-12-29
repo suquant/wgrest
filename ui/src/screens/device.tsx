@@ -1,7 +1,7 @@
 // "Is it the phone or the server?"
 
 import { useEffect, useState } from 'react'
-import { ago, count, day, deviceState, gb, list, mbit } from '../lib/derive.ts'
+import { ago, count, day, deviceState, gb, ipv6On, list, mbit } from '../lib/derive.ts'
 import type { S } from '../lib/derive.ts'
 import { request } from '../lib/http.ts'
 import { act, quick, toast } from '../store.ts'
@@ -121,7 +121,7 @@ export function Device({ state, live, now, route }: Props) {
         </Fact>
         <Fact term="Address" change={change('address')}>
           <span className="mono">{device.address4}</span>
-          {device.address6 && (
+          {ipv6On(state.server) && device.address6 && (
             <>
               {' '}
               and <span className="mono">{device.address6}</span>

@@ -675,4 +675,7 @@ test('a kernel without IPv6: Settings says so and offers no switch', async ({ pa
   await expect(page.getByText("Not available: this machine's kernel has no IPv6.", { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Change dns for new devices' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Change ipv6' })).toHaveCount(0)
+  await open(page, '/devices/view?id=k7m2q9x4')
+  await expect(page.locator('main')).toContainText('10.86.12.2')
+  await expect(page.locator('main')).not.toContainText('fd4c:91e2')
 })
