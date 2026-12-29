@@ -171,7 +171,6 @@ fn systemd(name: &str) -> (Systemd, PathBuf) {
     let systemd = Systemd {
         units: dir.join("units"),
         systemctl: script.to_str().unwrap().to_owned(),
-        uptime: dir.join("uptime"),
     };
     (systemd, dir)
 }
@@ -248,13 +247,15 @@ fn a_unit_that_has_been_sound_for_a_minute_starts_its_pauses_anew() {
     let (systemd, dir) = systemd("sound");
     systemd.ensure(&exit_unit(&["up"])).unwrap();
     let reset = "reset-failed wgrest-exit.service".to_owned();
-    for (restarts, since, expected) in [(3, 30, true), (3, 50, false), (0, 30, false)] {
-        let shown = format!("NRestarts={restarts}\nActiveEnterTimestampMonotonic={since}000000\n");
+    // On systemd's own clock. In an LXC container /proc/uptime is another one.
+    let now = crate::sys::monotonic_time().unwrap();
+    for (restarts, ago, expected) in [(3, 70, true), (3, 10, false), (0, 70, false)] {
+        let since = now.saturating_sub(Duration::from_secs(ago)).as_micros();
+        let shown = format!("NRestarts={restarts}\nActiveEnterTimestampMonotonic={since}\n");
         fs::write(dir.join("shown"), shown).unwrap();
-        fs::write(dir.join("uptime"), "100.50 1.00\n").unwrap();
         asked(&dir);
         systemd.ensure(&exit_unit(&["up"])).unwrap();
-        assert_eq!(asked(&dir).contains(&reset), expected, "{restarts} {since}");
+        assert_eq!(asked(&dir).contains(&reset), expected, "{restarts} {ago}");
     }
 }
 

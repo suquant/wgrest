@@ -220,6 +220,15 @@ pub fn boot_time() -> io::Result<Duration> {
     let clock = libc::CLOCK_BOOTTIME;
     #[cfg(not(target_os = "linux"))]
     let clock = libc::CLOCK_MONOTONIC;
+    time_of(clock)
+}
+
+/// Time since boot without sleep: the clock of systemd's `...Monotonic` times.
+pub fn monotonic_time() -> io::Result<Duration> {
+    time_of(libc::CLOCK_MONOTONIC)
+}
+
+fn time_of(clock: libc::clockid_t) -> io::Result<Duration> {
     // SAFETY: all zeros is a valid timespec.
     let mut spec: libc::timespec = unsafe { mem::zeroed() };
     // SAFETY: the pointer is to a timespec that lives through the call.

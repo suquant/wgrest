@@ -65,7 +65,6 @@ fn plain(word: &str) -> bool {
 pub struct Systemd {
     units: PathBuf,
     systemctl: String,
-    uptime: PathBuf,
 }
 
 impl Default for Systemd {
@@ -73,7 +72,6 @@ impl Default for Systemd {
         Self {
             units: "/run/systemd/system".into(),
             systemctl: "systemctl".to_owned(),
-            uptime: "/proc/uptime".into(),
         }
     }
 }
@@ -120,9 +118,11 @@ impl Systemd {
             return Ok(());
         }
         let since = Duration::from_micros(number("ActiveEnterTimestampMonotonic="));
-        let uptime = fs::read_to_string(&self.uptime).unwrap_or_default();
-        let up = uptime.split(['.', ' ']).next().and_then(|s| s.parse().ok());
-        if Duration::from_secs(up.unwrap_or(0)).saturating_sub(since) < SOUND {
+        if sys::monotonic_time()
+            .unwrap_or_default()
+            .saturating_sub(since)
+            < SOUND
+        {
             return Ok(());
         }
         done(&self.systemctl, &["reset-failed", name])
@@ -235,7 +235,8 @@ fn end(mut child: std::process::Child) {
 }
 
 impl Child {
-    /// `ensure` at `now`. One that ends early is started again after 1, 2, 4 ... 60 s.
+    /// `ensure` at `now`. One that ends early is started again by the first call after a pause of
+    /// 1, 2, 4 ... 60 s; the routine's next turn may be 30 s later.
     fn ensure_at(&self, unit: &Unit, now: Instant) -> Result<(), Fault> {
         if unit.program.as_os_str().is_empty() {
             return Err(fault(Code::EngineMissing, ""));
