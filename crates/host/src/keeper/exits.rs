@@ -78,7 +78,7 @@ pub(super) struct Away {
     pub(super) picked: bool,
     /// The place of the last ask that carried the admin's word, until its refusal is seen.
     pub(super) carried: Option<wgrest_core::model::Location>,
-    pub(super) refused: Option<super::account::Refused>,
+    pub(super) refused: Option<super::refused::Refused>,
     /// A new engine has to answer by then, or the old one comes back.
     pub(super) trial: Option<Duration>,
     /// The addresses of providers' host names, and when each was looked up.

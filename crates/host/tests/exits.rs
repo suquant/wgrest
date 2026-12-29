@@ -419,7 +419,16 @@ fn wall(world: &World) -> u64 {
 
 /// The exit stands in Amsterdam and the engine refuses to move it to Frankfurt.
 fn refused(free: bool, names: Option<u64>) -> (Arc<World>, Keeper, u64) {
+    refused_as(None, free, names)
+}
+
+fn refused_as(
+    code: Option<&'static str>,
+    free: bool,
+    names: Option<u64>,
+) -> (Arc<World>, Keeper, u64) {
     let (world, mut keeper) = plain();
+    *lock(&world.refusal) = code;
     account(&world, true, free);
     *lock(&world.place) = Some("nl-ams".parse().unwrap());
     let again = wall(&world) + names.unwrap_or(3600);
@@ -636,4 +645,21 @@ fn the_kept_word_does_not_go_back_to_the_old_engine() {
     });
     let kept = lock(&world.folder).clone().unwrap().join("refused");
     assert_eq!(std::fs::read_to_string(kept).unwrap(), "");
+}
+
+// The engine names only a guess for the data limit, which starts anew at midnight UTC.
+#[test]
+fn a_refusal_for_data_is_tried_again_after_midnight_utc() {
+    for (free, names) in [(true, Some(30)), (true, None), (false, Some(30))] {
+        let (world, mut keeper, _) = refused_as(Some("cp.data_cap_reached"), free, names);
+        let again = shown_again(&mut keeper).as_u64().unwrap();
+        // Five minutes after: the engine may answer from memory until then.
+        assert_eq!(again % 86_400, 300, "free {free}");
+        assert!(again > wall(&world) && again <= wall(&world) + 86_700);
+        later(&world, &mut keeper, again - wall(&world) - 60);
+        reads(&world, &mut keeper, 11);
+        assert_eq!(asks(&world, "de-fra"), 1, "free {free}");
+        later(&world, &mut keeper, 60);
+        until(&mut keeper, |_| asks(&world, "de-fra") == 2);
+    }
 }

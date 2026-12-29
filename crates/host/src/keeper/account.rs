@@ -9,17 +9,15 @@ use wgrest_core::model::{Change, Exit, ExitId, Location, Refusal, Secret};
 use wgrest_core::tunnel::Now;
 use wgrest_core::wire::{
     Answer, AppsLive, Document, EngineState, ExitStatus, FirewallFound, ForestVpnAsk, LocationDoc,
-    LogAction, Pair, Problem, RefusedChange, Tier, Written, WrittenObject,
+    LogAction, Pair, Problem, Tier, Written, WrittenObject,
 };
 
 use super::change::How;
 use super::exits::HOLD;
+use super::refused::{next_try, Refused, DATA_CAP};
 use super::{Job, Keeper, To};
 use crate::forestvpn::Client;
 use crate::seams::UnitName;
-
-/// How long a refusal is left alone when the engine names no end of it.
-const REFUSED_FOR: u64 = 3600;
 
 /// An engine that has not answered for this long while its unit runs is started again.
 const HUNG: Duration = Duration::from_secs(30);
@@ -76,34 +74,6 @@ impl ForestVpn for Client {
 pub(super) struct Account {
     pub linked: bool,
     pub free: bool,
-}
-
-/// The file's place as ForestVPN refused it: until when it is not asked for again. Kept in a
-/// file, so that the admin's word outlives the keeper.
-#[derive(Clone, PartialEq, Eq)]
-pub(super) struct Refused {
-    place: Location,
-    code: String,
-    /// Unix time.
-    again: u64,
-    /// The admin's word, still good for one try.
-    word: bool,
-    /// The plan it was refused on: on another one it may be over.
-    premium: bool,
-}
-
-impl Refused {
-    /// The line of the file that `keep_refused` writes.
-    fn read(line: &str) -> Option<Self> {
-        let mut words = line.split(' ');
-        Some(Self {
-            place: words.next()?.parse().ok()?,
-            code: words.next()?.to_owned(),
-            again: words.next()?.parse().ok()?,
-            word: words.next()? == "1",
-            premium: words.next()? == "1",
-        })
-    }
 }
 
 /// What a sign-out is for.
@@ -173,14 +143,7 @@ impl Keeper {
         }
     }
 
-    /// The word was for the exit that was there: one that comes back asks nothing by itself.
-    pub(super) fn forget_refused_without_exit(&mut self) {
-        if self.wanted_place().is_none() {
-            self.keep_refused(None);
-        }
-    }
-
-    fn wanted_place(&self) -> Option<Location> {
+    pub(super) fn wanted_place(&self) -> Option<Location> {
         self.want.exits.iter().find_map(|e| match e {
             Exit::ForestVpn { location, .. } => Some(location.clone()),
             Exit::File { .. } => None,
@@ -224,12 +187,17 @@ impl Keeper {
         let mut refused = self.away.refused.clone();
         if let Some(said) = said {
             let old = refused.take();
-            let again = old.as_ref().map_or(now + REFUSED_FOR, |r| r.again);
+            let data = said.code == DATA_CAP;
+            // For the data limit the time of an older record of another refusal is no good.
+            let again = old
+                .as_ref()
+                .filter(|r| !data || r.code == said.code)
+                .map_or_else(|| next_try(&said.code, now), |r| r.again);
             refused = Some(Refused {
                 place: place.clone(),
                 code: said.code.clone(),
-                // The engine's latest word.
-                again: named.unwrap_or(again),
+                // The engine's latest word, but for the data limit it only guesses.
+                again: named.filter(|_| !data).unwrap_or(again),
                 // A new record has the word only if the ask that it answers carried it.
                 word: (old.as_ref()).map_or_else(
                     || self.away.carried.take().as_ref() == Some(&place),
@@ -245,7 +213,7 @@ impl Keeper {
         if let Some(r) = &mut refused {
             if now >= r.again && (premium || r.word) && !self.away.placing {
                 retry = Some(r.word);
-                (r.word, r.again) = (false, now + REFUSED_FOR);
+                (r.word, r.again) = (false, next_try(&r.code, now));
             }
         }
         let waits = refused.is_some() && retry.is_none();
@@ -257,17 +225,6 @@ impl Keeper {
         (self.away.placing, self.away.word, self.away.picked) = (true, false, false);
         let account = self.parts.forestvpn.clone();
         self.spawn(move || Job::Placed(retry, account.set_location(&place, true)));
-    }
-
-    /// What the page and the shell say of a refusal.
-    pub(super) fn refused_change(&self) -> Option<RefusedChange> {
-        let refused = self.away.refused.as_ref()?;
-        let premium = self.away.account.is_some_and(|a| !a.free);
-        (self.wanted_place().as_ref() == Some(&refused.place)).then(|| RefusedChange {
-            location: refused.place.clone(),
-            code: refused.code.clone(),
-            again: (premium || refused.word).then_some(refused.again),
-        })
     }
 
     pub(super) fn placed(&mut self, retry: Option<bool>, done: Result<(), Refusal>) {
@@ -295,27 +252,6 @@ impl Keeper {
             self.keep_refused(None);
         }
         self.away.next = Duration::ZERO;
-    }
-
-    pub(super) fn keep_refused(&mut self, refused: Option<Refused>) {
-        if self.away.refused == refused {
-            return;
-        }
-        let line = refused.as_ref().map_or(String::new(), |r| {
-            let (word, premium) = (u8::from(r.word), u8::from(r.premium));
-            format!("{} {} {} {word} {premium}", r.place, r.code, r.again)
-        });
-        self.away.refused = refused;
-        let file = self.parts.log.with_file_name("refused");
-        if let Err(e) = crate::net::write_private(&file, &line) {
-            super::said("refused place", e);
-        }
-    }
-
-    fn recall_refused(&mut self) {
-        let file = self.parts.log.with_file_name("refused");
-        let line = std::fs::read_to_string(file).unwrap_or_default();
-        self.away.refused = Refused::read(&line);
     }
 
     fn account_file(&self) -> std::path::PathBuf {

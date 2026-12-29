@@ -90,6 +90,8 @@ pub struct World {
     pub refuses: std::sync::Mutex<Option<Option<u64>>>,
     /// The engine does not take a change of place, and answers this.
     pub not_taken: std::sync::Mutex<Option<Code>>,
+    /// The code of that refusal, in place of the one of used-up connections.
+    pub refusal: std::sync::Mutex<Option<&'static str>>,
     /// The place it refused last.
     pub refused: std::sync::Mutex<Option<Location>>,
     /// The engine gives no reply.
@@ -208,7 +210,9 @@ impl ForestVpn for Account {
             linked: runs && known.linked,
             refused_change: lock(&self.0.refused).clone().map(|location| RefusedChange {
                 location,
-                code: "cp.quota_exceeded".to_owned(),
+                code: lock(&self.0.refusal)
+                    .unwrap_or("cp.quota_exceeded")
+                    .to_owned(),
                 again: None,
             }),
         })
