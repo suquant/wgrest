@@ -71,6 +71,19 @@ fn every_document() {
     );
 }
 
+// A 3.2 program asks a 3.1.1 keeper in the seconds between the swap and the restart.
+#[test]
+fn a_state_of_3_1_1_is_read() {
+    let states = include_str!("tests/golden/documents.jsonl");
+    let old = states
+        .lines()
+        .next()
+        .unwrap()
+        .replace(r#""no_ipv6":false,"#, "");
+    assert!(!old.contains("no_ipv6"));
+    serde_json::from_str::<Document>(&old).unwrap();
+}
+
 #[test]
 fn the_live_document_of_the_design() {
     // The example of the design, plus what a full struct always carries.

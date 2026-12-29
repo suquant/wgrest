@@ -110,6 +110,9 @@ pub struct ServerDoc {
     /// Whether devices get IPv6, as it is set.
     pub ipv6: bool,
     /// This machine's kernel has no IPv6, so devices get none whatever `ipv6` says.
+    // A keeper of 3.1.1 does not send it.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(required = true))]
     pub no_ipv6: bool,
     /// The exit of new devices.
     #[cfg_attr(feature = "openapi", schema(value_type = String))]
