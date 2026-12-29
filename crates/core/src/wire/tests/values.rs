@@ -344,7 +344,11 @@ fn live() -> Live {
             linked: true,
             tier: Some(Tier::Premium),
             city: Some("London".into()),
-            refused_change: None,
+            refused_change: Some(RefusedChange {
+                location: "de-fra".parse().unwrap(),
+                code: "cp.quota_exceeded".into(),
+                again: None,
+            }),
         }),
         arrived: [(net(), 8)].into(),
         confirm: Some(Confirm { id: 1, until: 2 }),
