@@ -76,6 +76,7 @@ pub(crate) fn readings(ago: Option<u64>) -> Readings {
             misses: 0,
             silent_since: None,
             status: None,
+            fallen: false,
         },
     );
     readings.traffic.insert(
@@ -267,6 +268,13 @@ fn an_exit_that_is_not_open_is_the_reason() {
         silent(e);
     };
     assert_eq!(run(&gone, &state).0, ExitState::NoAnswer { since: 50 });
+    // A device that was moved past the exit leaves directly while the engine starts again.
+    let moved = |e: &mut ExitReading| {
+        down(e);
+        e.fallen = true;
+    };
+    assert_eq!(run(&moved, &direct), (ExitState::Connecting, Online));
+    assert_eq!(run(&moved, &state).1, no_internet(Code::ExitConnecting));
     let refused = |reason: &'static str| {
         move |e: &mut ExitReading| {
             e.status = Some(ExitStatus {

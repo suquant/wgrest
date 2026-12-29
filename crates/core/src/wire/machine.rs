@@ -279,6 +279,8 @@ pub struct ExitReading {
     pub silent_since: Option<u64>,
     /// What the ForestVPN engine says of itself.
     pub status: Option<ExitStatus>,
+    /// Its devices leave from the server's own address meanwhile.
+    pub fallen: bool,
 }
 
 /// Whom a probe asks.

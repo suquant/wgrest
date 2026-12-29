@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use wgrest_core::code::{Code, Value, Values};
+use wgrest_core::code::{Code, Values};
 use wgrest_core::model::{
     Admission, EngineKind, Exit, ExitId, ExitRef, IfName, Refusal, State, WhenDown,
 };
@@ -452,19 +452,10 @@ impl Keeper {
                 }
             }
         }
+        for id in &self.away.fallen {
+            all.entry(*id).or_default().fallen = true;
+        }
         all
-    }
-
-    /// A fault of the engine's unit or interface, with the reason in words of ours.
-    pub(super) fn exit_error(fault: Fault, name: &IfName) -> Fault {
-        let mut fault = Fault {
-            step: Step::Exit,
-            network: Some(name.clone()),
-            ..fault
-        };
-        let name = Value::Text(name.to_string());
-        fault.values.insert("name".to_owned(), name);
-        fault
     }
 }
 

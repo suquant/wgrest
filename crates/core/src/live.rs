@@ -83,6 +83,13 @@ fn exit_reason(state: &State, readings: &Readings, id: ExitId, now: Now) -> Opti
     };
     let (reason, until) = match exit_state(readings.exits.get(&id), now) {
         ExitState::Open { .. } | ExitState::Off => return None,
+        // Its devices were moved past it and stay there while the engine starts again.
+        ExitState::Connecting
+            if when_down == WhenDown::Direct
+                && readings.exits.get(&id).is_some_and(|r| r.fallen) =>
+        {
+            return None
+        }
         ExitState::Connecting => return no(Code::ExitConnecting, None),
         ExitState::NoAnswer { .. } => (Code::ExitNoAnswer, None),
         ExitState::UsedUp { until } => (Code::FreeUsedUp, until),

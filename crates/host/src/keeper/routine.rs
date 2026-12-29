@@ -411,4 +411,16 @@ impl Keeper {
             .supervisor
             .ensure(&supervise::network_unit(&net.name))
     }
+
+    /// A fault of the engine's unit or interface, with the reason in words of ours.
+    pub(super) fn exit_error(fault: Fault, name: &IfName) -> Fault {
+        let mut fault = Fault {
+            step: Step::Exit,
+            network: Some(name.clone()),
+            ..fault
+        };
+        let name = Value::Text(name.to_string());
+        fault.values.insert("name".to_owned(), name);
+        fault
+    }
 }
