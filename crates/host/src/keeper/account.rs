@@ -234,8 +234,10 @@ impl Keeper {
         };
         eprintln!("place: {}", e.code);
         // The engine did not take the later try, as before it has its list of places: nothing
-        // was spent, so the word stays and the try is made again.
-        if matches!(e.code, Code::NotFound | Code::BadRequest) {
+        // was spent, so the word stays and the try is made again. A connected engine has its
+        // list, so there it is an answer.
+        let listed = (self.away.status.as_ref()).is_some_and(|s| s.state == EngineState::Connected);
+        if !listed && matches!(e.code, Code::NotFound | Code::BadRequest) {
             if let (Some(word), Some(mut r)) = (retry, self.away.refused.clone()) {
                 (r.word, r.again) = (word, self.now().wall + 60);
                 self.keep_refused(Some(r));

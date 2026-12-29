@@ -595,6 +595,8 @@ fn a_later_try_that_the_engine_does_not_take_is_made_again_in_a_minute() {
         for not_taken in [Code::NotFound, Code::BadRequest, Code::ExitNoAnswer] {
             let (world, mut keeper, _) = refused(free, Some(7200));
             *lock(&world.not_taken) = Some(not_taken);
+            // It has no list of places yet.
+            *lock(&world.engine_state) = Some((EngineState::Connecting, None));
             later(&world, &mut keeper, 7300);
             until(&mut keeper, |_| asks(&world, "de-fra") == 2);
             if not_taken == Code::ExitNoAnswer {
@@ -662,4 +664,16 @@ fn a_refusal_for_data_is_tried_again_after_midnight_utc() {
         later(&world, &mut keeper, 60);
         until(&mut keeper, |_| asks(&world, "de-fra") == 2);
     }
+}
+
+// A connected engine has its list: its "no such place" is an answer.
+#[test]
+fn a_place_that_is_gone_is_not_asked_for_every_minute() {
+    let (world, mut keeper, _) = refused(true, Some(7200));
+    *lock(&world.not_taken) = Some(Code::NotFound);
+    later(&world, &mut keeper, 7300);
+    until(&mut keeper, |_| asks(&world, "de-fra") == 2);
+    reads(&world, &mut keeper, 70);
+    assert_eq!(asks(&world, "de-fra"), 2);
+    assert_eq!(shown_again(&mut keeper), Value::Null);
 }
