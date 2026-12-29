@@ -138,14 +138,22 @@ fn list(shell: &mut Shell) -> Done {
         if let Some(change) = &account.refused_change {
             let free = account.tier != Some(Tier::Premium);
             let city = account.city.as_deref();
-            shell.say(refused(change, city, free, state.server.container))?;
+            let direct = (state.exits.iter())
+                .any(|e| e.id == ExitId::ForestVpn && e.when_down == WhenDown::Direct);
+            shell.say(refused(change, city, free, direct, state.server.container))?;
         }
     }
     apps(shell)
 }
 
 /// What became of a choice of place that ForestVPN refused.
-fn refused(change: &RefusedChange, city: Option<&str>, free: bool, container: bool) -> String {
+fn refused(
+    change: &RefusedChange,
+    city: Option<&str>,
+    free: bool,
+    direct: bool,
+    container: bool,
+) -> String {
     let place = words::clean(&change.location.to_string());
     let why = match change.code.as_str() {
         "cp.quota_exceeded" | "cp.data_cap_reached" if free => {
@@ -160,7 +168,10 @@ fn refused(change: &RefusedChange, city: Option<&str>, free: bool, container: bo
     let next = match change.again {
         Some(at) => format!(", and wgrest tries {place} again at {}.", words::time(at)),
         None => {
-            let again = words::command(container, &format!("exit forestvpn {place} --yes"));
+            // The exit is replaced as a whole: what it does while down has to be said again.
+            let direct = if direct { " --direct" } else { "" };
+            let again = format!("exit forestvpn {place}{direct} --yes");
+            let again = words::command(container, &again);
             format!(". To try again: {again}")
         }
     };
@@ -201,12 +212,18 @@ mod tests {
     fn a_refused_place_is_said_with_where_the_exit_stays_and_what_comes_next() {
         let quota = change("cp.quota_exceeded", Some(1_800_000_000));
         assert_eq!(
-            refused(&quota, Some("Amsterdam"), true, false),
+            refused(&quota, Some("Amsterdam"), true, false, false),
             "smart could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam, \
              and wgrest tries smart again at 2027-01-15 08:00 UTC."
         );
         assert_eq!(
-            refused(&change("cp.data_cap_reached", None), None, false, false),
+            refused(
+                &change("cp.data_cap_reached", None),
+                None,
+                false,
+                false,
+                false
+            ),
             "smart could not be used: the plan's limit is used up. The exit stays where it was. \
              To try again: wgrest exit forestvpn smart --yes"
         );
@@ -215,10 +232,17 @@ mod tests {
                 &change("cp.client_too_old", None),
                 Some("Amsterdam"),
                 false,
+                false,
                 false
             ),
             "smart could not be used: ForestVPN refused it (cp.client_too_old). The exit stays in \
              Amsterdam. To try again: wgrest exit forestvpn smart --yes"
+        );
+
+        // Without --direct the command would also change what happens when the exit is down.
+        assert!(
+            refused(&change("cp.client_too_old", None), None, true, true, false)
+                .ends_with("To try again: wgrest exit forestvpn smart --direct --yes")
         );
     }
 }
