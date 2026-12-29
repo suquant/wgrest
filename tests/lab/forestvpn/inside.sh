@@ -544,6 +544,9 @@ row_refusal() {
     # cannot take up the connection it had.
     if [ "$state" = open ]; then
         through || fail "a refused change of the place cut the device"
+        [ "$(live .forestvpn.refused_change.location)" = "$place" ] || fail "the refused place is not told"
+        [ "$(live '.forestvpn.refused_change.again > now')" = true ] || fail "no time of the next try"
+        [[ $(wgrest exit list) == *"$place could not be used"*"stays in"*"tries $place again at"* ]] || fail "the shell does not say it"
         kept=", the exit stayed open until a new connection was needed"
         api DELETE /exits/forestvpn >/dev/null || fail "remove the exit"
         rm /var/lib/wgrest/fvpn/session.conf || fail "no kept connection"
