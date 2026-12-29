@@ -307,7 +307,7 @@ impl Keeper {
             match self.parts.machine.engine_back() {
                 Ok(()) => {
                     // An engine before 0.38 ends its connection when it is refused.
-                    self.keep_refused(None);
+                    self.drop_word();
                     self.run_routine();
                 }
                 Err(e) => eprintln!("engine: {}", e.code),

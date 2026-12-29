@@ -645,8 +645,15 @@ fn the_kept_word_does_not_go_back_to_the_old_engine() {
     until(&mut keeper, |_| {
         lock(&world.order).contains(&"engine_back".to_owned())
     });
-    let kept = lock(&world.folder).clone().unwrap().join("refused");
-    assert_eq!(std::fs::read_to_string(kept).unwrap(), "");
+    // The old engine names no refusal of its own.
+    (*lock(&world.silent), *lock(&world.refused)) = (false, None);
+    later(&world, &mut keeper, 8000);
+    reads(&world, &mut keeper, 11);
+    // Still said, with no next try: the admin can choose again.
+    let change = live(&mut keeper)["forestvpn"]["refused_change"].clone();
+    assert_eq!(change["location"], "de-fra", "{change}");
+    assert_eq!(change["again"], Value::Null, "{change}");
+    assert_eq!(asks(&world, "de-fra"), 1);
 }
 
 // The engine names only a guess for the data limit, which starts anew at midnight UTC.

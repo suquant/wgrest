@@ -67,6 +67,12 @@ impl Keeper {
         })
     }
 
+    /// Takes the admin's word back and goes on saying what was refused.
+    pub(super) fn drop_word(&mut self) {
+        let refused = self.away.refused.clone();
+        self.keep_refused(refused.map(|r| Refused { word: false, ..r }));
+    }
+
     pub(super) fn keep_refused(&mut self, refused: Option<Refused>) {
         if self.away.refused == refused {
             return;
