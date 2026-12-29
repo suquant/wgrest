@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a machine whose kernel has no IPv6, new codes no longer give a device an IPv6 address that the server does not have, and Settings says that there is no IPv6 instead of "On". `wgrest check` says when the page is set to listen on an IPv6 address only.
 - A new code whose ranges hold IPv6, with Custom access or with a site's LAN, always has an IPv6 address, one that leads nowhere when the server has none to give. Without it some systems left the range out, and the device's own IPv6 went beside the VPN.
 - When the disk was full, installing ForestVPN's engine mostly said that the file is not the one ForestVPN signed. It says that the disk is full.
-- An engine that ended at its start was started again and again past the pause of its service manager, also after its exit or network was removed. It is left to that pause now and is stopped with what used it. The pause grows to a minute with systemd 254 or newer and in a container. An exit whose engine is down is not shown as open.
+- An engine that ends at its start is no longer started many times a second. It gets a pause between two starts, up to a minute with systemd 254 or newer and in a container, and it is stopped when its exit or network is removed. An exit whose engine is down is not shown as open.
 
 ## [3.1.1] - 2026-12-28
 
