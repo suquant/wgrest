@@ -46,8 +46,8 @@ wgrest exit unlink
 
 On Free, choosing the place may use one of the day's connections, so the shell wants `--yes`:
 `wgrest exit forestvpn smart --yes`.
-If ForestVPN refuses a place, the exit stays where it was and the page says so. wgrest tries the place
-again when the refusal can be over; on Free your `--yes` is good for that one later try.
+With ForestVPN's engine 0.38 or newer, a place that ForestVPN refuses mostly leaves the exit where it
+was, the page says so, and wgrest tries it again later; on Free your `--yes` is good for that one try.
 
 Anyone who takes over your server can act for your ForestVPN account while it is linked.
 

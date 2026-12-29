@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A choice of place that ForestVPN refuses is no longer lost without a word: the exit stays where it was, the page and `wgrest exit list` say so, and the place is asked for again when the refusal can be over. On Free your word is good for that one later try.
+- With ForestVPN's engine 0.38 or newer, a choice of place that ForestVPN refuses is no longer lost without a word: the exit mostly stays where it was, the page and `wgrest exit list` say so, and the place is asked for again when the refusal can be over. On Free your word is good for that one later try.
 - On a machine whose kernel has no IPv6, new codes no longer give a device an IPv6 address that the server does not have, and Settings says that there is no IPv6 instead of "On". `wgrest check` says when the page is set to listen on an IPv6 address only.
 - A new code whose ranges hold IPv6, with Custom access or with a site's LAN, always has an IPv6 address, one that leads nowhere when the server has none to give. Without it some systems left the range out, and the device's own IPv6 went beside the VPN.
 - When the disk was full, installing ForestVPN's engine mostly said that the file is not the one ForestVPN signed. It says that the disk is full.
