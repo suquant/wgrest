@@ -46,6 +46,16 @@ export function sentence(code: string, values: Values = {}): string {
 
 const at = (value: string | number | undefined) => (typeof value === 'number' ? clock(value) : (value ?? '–'))
 
+/** What became of a choice of place that ForestVPN refused; `city` is where the exit stays. */
+export function refusedPlace(change: S['RefusedChange'], place: string, city: string | null | undefined, free: boolean, now: number): string {
+  const limit = change.code === 'cp.quota_exceeded' || change.code === 'cp.data_cap_reached'
+  const why = !limit ? `ForestVPN refused it (${change.code})` : free ? 'ForestVPN Free is used up for now' : "the plan's limit is used up"
+  const stays = `The exit stays ${city ? `in ${city}` : 'where it was'}`
+  const { again } = change
+  const next = again ? `, and wgrest tries ${place} again ${again - now > 86400 ? `on ${day(again)} ` : ''}at ${clock(again)}.` : `. Choose ${place} again to try.`
+  return `${place} could not be used: ${why}. ${stays}${next}`
+}
+
 /** "No internet: <short reason>" in a row. */
 export function shortReason(code: string, values: Values = {}): string {
   switch (code) {

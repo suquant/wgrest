@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { appWords, clock, count, exitState, list, sentence } from '../lib/derive.ts'
+import { appWords, clock, count, exitState, list, refusedPlace, sentence } from '../lib/derive.ts'
 import type { S, Values } from '../lib/derive.ts'
 import { request } from '../lib/http.ts'
 import { act, quick, toast } from '../store.ts'
@@ -332,6 +332,9 @@ export function Exit({ state, live, now, route }: Props) {
   const l = live.exits[id]
   const premium = live.forestvpn?.tier === 'premium'
   const locked = forest && state.server.openwrt
+  const refused = forest ? live.forestvpn?.refused_change : undefined
+  const places = usePlaces(!!refused)
+  const refusedName = refused && (refused.location === 'smart' ? 'The nearest place' : (places?.find((p) => p.id === refused.location)?.city ?? refused.location))
   const devices = used.length ? `${used.length}: ${list(used.map((d) => d.name))}` : 'No devices'
   return (
     <>
@@ -351,7 +354,9 @@ export function Exit({ state, live, now, route }: Props) {
         </Fact>
         {forest && (
           <Fact term="Location" change={locked ? undefined : () => setOpen('place')}>
-            {live.forestvpn?.city ?? exit?.location ?? '–'}
+            {/* A refused place is in the file, and not in use. */}
+            {live.forestvpn?.city ?? (refused ? '–' : (exit?.location ?? '–'))}
+            {refused && <p>{refusedPlace(refused, refusedName!, live.forestvpn?.city, !premium, now)}</p>}
           </Fact>
         )}
         {exit && (
@@ -392,7 +397,7 @@ export function Exit({ state, live, now, route }: Props) {
       )}
       {open === 'move' && used.length > 0 && <Move state={state} live={live} from={id} close={() => setOpen(null)} />}
       {open === 'stops' && exit && <Stops exit={exit} leaves={state.server.leaves_from ?? ''} close={() => setOpen(null)} />}
-      {open === 'place' && exit && <Place exit={exit} close={() => setOpen(null)} />}
+      {open === 'place' && exit && <Place exit={exit} again={premium ? undefined : refused?.location} close={() => setOpen(null)} />}
       {open === 'unlink' && <Unlink state={state} close={() => setOpen(null)} />}
       {open === 'remove' && (
         <Ask
@@ -426,13 +431,19 @@ function Stops({ exit, leaves, close }: { exit: S['ExitDoc']; leaves: string; cl
   )
 }
 
-function Place({ exit, close }: { exit: S['ExitDoc']; close: () => void }) {
+function usePlaces(wanted: boolean) {
   const [places, setPlaces] = useState<S['LocationDoc'][]>()
+  useEffect(() => {
+    if (wanted) request<S['LocationDoc'][]>('GET', '/exits/forestvpn/locations').then(setPlaces, () => setPlaces([]))
+  }, [wanted])
+  return places
+}
+
+/** `again`: a place that was refused on Free. The server sees no change in choosing it anew, so the page asks for the word itself. */
+function Place({ exit, again, close }: { exit: S['ExitDoc']; again?: string; close: () => void }) {
+  const places = usePlaces(true)
   const [choice, setChoice] = useState(exit.location ?? 'smart')
   const [spend, setSpend] = useState(false)
-  useEffect(() => {
-    request<S['LocationDoc'][]>('GET', '/exits/forestvpn/locations').then(setPlaces, () => setPlaces([]))
-  }, [])
   return (
     <Ask
       title="Location"
@@ -441,6 +452,10 @@ function Place({ exit, close }: { exit: S['ExitDoc']; close: () => void }) {
       busy="Saving…"
       close={close}
       submit={async () => {
+        if (choice === again && !spend) {
+          setSpend(true)
+          throw { code: 'free_connection_cost', text: sentence('free_connection_cost') } satisfies Wrong
+        }
         try {
           await act('PATCH', '/exits/forestvpn', { location: choice, spend_connection: spend }, exit.etag)
         } catch (error) {

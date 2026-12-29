@@ -141,3 +141,20 @@ test('an installed engine can be updated from the page, not only removed', async
   const seen = (await (await request.get('/__seen')).json()) as { method: string; path: string }[]
   expect(seen.some((s) => s.method === 'POST' && s.path.endsWith('/engine/install'))).toBe(true)
 })
+
+test('a refused change of place is said, and the refused place is not shown as the one in use', async ({ page, request }) => {
+  await logIn(page)
+  await world(request, {
+    state: { exits: [{ id: 'forestvpn', name: null, location: 'nl', when_down: 'block', ipv6: false, etag: 'a1' }] },
+    live: { exits: {}, forestvpn: { linked: true, tier: 'free', city: 'Amsterdam', refused_change: { location: 'nl', code: 'cp.quota_exceeded', again: null } } },
+  })
+  await open(page, '/exits/view?id=forestvpn')
+  await expect(page.getByText('Rotterdam could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam. Choose Rotterdam again to try.')).toBeVisible()
+  // Choosing it again may cost a connection: the page asks before it does.
+  await page.getByRole('button', { name: 'Change location', exact: true }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText("This can use one of today's 5 connections.")).toBeVisible()
+  const asked = page.waitForRequest((r) => r.method() === 'PATCH')
+  await page.getByRole('button', { name: 'Go on', exact: true }).click()
+  expect((await asked).postDataJSON()).toEqual({ location: 'nl', spend_connection: true })
+})

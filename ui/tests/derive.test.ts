@@ -240,3 +240,19 @@ test('an address that only works at home is told from one that the internet find
   for (const home of ['10.210.0.18', '192.168.1.2', '172.16.0.1', '172.31.255.1', '169.254.3.4', '100.64.0.1', '100.127.9.9', 'nas.fritz.box', 'fd00::1', 'fe80::1', 'umbrel', 'casaos.local', 'nas.home.arpa', 'Server.LAN']) assert.equal(d.homeOnly(home), true, home)
   for (const out of ['203.0.113.7', '172.32.0.1', '100.63.0.1', '100.128.0.1', '2001:db8::1', 'vpn.example.net', '10.example.net', 'local.example.net', 'fdic.example.net', null, undefined]) assert.equal(d.homeOnly(out), false, String(out))
 })
+
+test('a refused change of place says where the exit stays and what comes next', () => {
+  const change = (code: string, again?: number) => ({ location: 'de-fra', code, again })
+  assert.equal(
+    d.refusedPlace(change('cp.quota_exceeded', now + 7200), 'Frankfurt', 'Amsterdam', true, now),
+    `Frankfurt could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam, and wgrest tries Frankfurt again at ${d.clock(now + 7200)}.`,
+  )
+  assert.equal(
+    d.refusedPlace(change('cp.data_cap_reached', now + 3 * 86400), 'Frankfurt', 'Amsterdam', false, now),
+    `Frankfurt could not be used: the plan's limit is used up. The exit stays in Amsterdam, and wgrest tries Frankfurt again on ${d.day(now + 3 * 86400)} at ${d.clock(now + 3 * 86400)}.`,
+  )
+  assert.equal(
+    d.refusedPlace(change('cp.client_too_old'), 'Frankfurt', null, true, now),
+    'Frankfurt could not be used: ForestVPN refused it (cp.client_too_old). The exit stays where it was. Choose Frankfurt again to try.',
+  )
+})
