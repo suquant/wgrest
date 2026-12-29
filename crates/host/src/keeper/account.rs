@@ -9,7 +9,7 @@ use wgrest_core::model::{Change, Exit, ExitId, Location, Refusal, Secret};
 use wgrest_core::tunnel::Now;
 use wgrest_core::wire::{
     Answer, AppsLive, Document, EngineState, ExitStatus, FirewallFound, ForestVpnAsk, LocationDoc,
-    LogAction, Pair, Problem, Tier, Written, WrittenObject,
+    LogAction, Pair, Problem, RefusedChange, Tier, Written, WrittenObject,
 };
 
 use super::change::How;
@@ -17,6 +17,9 @@ use super::exits::HOLD;
 use super::{Job, Keeper, To};
 use crate::forestvpn::Client;
 use crate::seams::UnitName;
+
+/// How long a refusal is left alone when the engine names no end of it.
+const REFUSED_FOR: u64 = 3600;
 
 /// An engine that has not answered for this long while its unit runs is started again.
 const HUNG: Duration = Duration::from_secs(30);
@@ -73,6 +76,34 @@ impl ForestVpn for Client {
 pub(super) struct Account {
     pub linked: bool,
     pub free: bool,
+}
+
+/// The file's place as ForestVPN refused it: until when it is not asked for again. Kept in a
+/// file, so that the admin's word outlives the keeper.
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct Refused {
+    place: Location,
+    code: String,
+    /// Unix time.
+    again: u64,
+    /// The admin's word, still good for one try.
+    word: bool,
+    /// The plan it was refused on: on another one it may be over.
+    premium: bool,
+}
+
+impl Refused {
+    /// The line of the file that `keep_refused` writes.
+    fn read(line: &str) -> Option<Self> {
+        let mut words = line.split(' ');
+        Some(Self {
+            place: words.next()?.parse().ok()?,
+            code: words.next()?.to_owned(),
+            again: words.next()?.parse().ok()?,
+            word: words.next()? == "1",
+            premium: words.next()? == "1",
+        })
+    }
 }
 
 /// What a sign-out is for.
@@ -142,31 +173,86 @@ impl Keeper {
         }
     }
 
+    fn wanted_place(&self) -> Option<Location> {
+        self.want.exits.iter().find_map(|e| match e {
+            Exit::ForestVpn { location, .. } => Some(location.clone()),
+            Exit::File { .. } => None,
+        })
+    }
+
     /// The file's place is the one the engine is to use. On Free a change may cost one of the
-    /// day's connections, so it is made only with the admin's word, and once.
+    /// day's connections, so it is made only with the admin's word, once, and once more after
+    /// a refusal is over.
     fn set_place(&mut self) {
+        let wanted = self.wanted_place();
+        if self
+            .away
+            .refused
+            .as_ref()
+            .is_some_and(|r| wanted.as_ref() != Some(&r.place))
+        {
+            self.keep_refused(None);
+        }
         let Some(status) = &self.away.status else {
             return;
         };
-        let wanted = self.want.exits.iter().find_map(|e| match e {
-            Exit::ForestVpn { location, .. } => Some(location.clone()),
-            Exit::File { .. } => None,
-        });
         let running = !matches!(status.state, EngineState::NotRunning | EngineState::Unknown);
         let Some(place) = wanted.filter(|_| running) else {
             return;
         };
         if status.location.as_ref() == Some(&place) {
-            self.away.word = false;
+            (self.away.word, self.away.picked) = (false, false);
+            self.keep_refused(None);
             return;
         }
         let premium = status.tier == Some(Tier::Premium);
-        if self.away.placing || !(self.away.word || premium) {
+        let now = self.now().wall;
+        let named = status.until.filter(|at| *at > now);
+        // The engine still tells of an old refusal while a new choice is on its way.
+        let said = (status.refused_change.as_ref())
+            .filter(|r| r.location == place && !self.away.placing && !self.away.picked);
+        let mut refused = self.away.refused.clone();
+        if let Some(said) = said {
+            let old = refused.take();
+            let again = old.as_ref().map_or(now + REFUSED_FOR, |r| r.again);
+            refused = Some(Refused {
+                place: place.clone(),
+                code: said.code.clone(),
+                // The engine's latest word, as long as the wait runs.
+                again: named
+                    .filter(|_| now < again || old.is_none())
+                    .unwrap_or(again),
+                word: old.as_ref().is_none_or(|r| r.word),
+                premium: old.map_or(premium, |r| r.premium),
+            });
+        }
+        // Another plan may take what the old one refused.
+        refused = refused.filter(|r| r.premium || !premium);
+        let mut retry = false;
+        if let Some(r) = &mut refused {
+            if now >= r.again && (premium || r.word) && !self.away.placing {
+                (r.word, r.again, retry) = (false, now + REFUSED_FOR, true);
+            }
+        }
+        let waits = refused.is_some() && !retry;
+        self.keep_refused(refused);
+        if waits || self.away.placing || !(retry || self.away.word || premium) {
             return;
         }
-        (self.away.placing, self.away.word) = (true, false);
+        (self.away.placing, self.away.word, self.away.picked) = (true, false, false);
         let account = self.parts.forestvpn.clone();
         self.spawn(move || Job::Placed(account.set_location(&place, true)));
+    }
+
+    /// What the page and the shell say of a refusal.
+    pub(super) fn refused_change(&self) -> Option<RefusedChange> {
+        let refused = self.away.refused.as_ref()?;
+        let premium = self.away.account.is_some_and(|a| !a.free);
+        (self.wanted_place().as_ref() == Some(&refused.place)).then(|| RefusedChange {
+            location: refused.place.clone(),
+            code: refused.code.clone(),
+            again: (premium || refused.word).then_some(refused.again),
+        })
     }
 
     pub(super) fn placed(&mut self, done: Result<(), Refusal>) {
@@ -179,7 +265,33 @@ impl Keeper {
     /// The admin chose a place and was told what it may cost.
     pub(super) fn given_word(&mut self, spend: bool) {
         self.away.word = spend;
+        // A call that brings no word on Free chooses nothing: the wait stays.
+        if spend || self.away.account.is_some_and(|a| !a.free) {
+            self.away.picked = true;
+            self.keep_refused(None);
+        }
         self.away.next = Duration::ZERO;
+    }
+
+    fn keep_refused(&mut self, refused: Option<Refused>) {
+        if self.away.refused == refused {
+            return;
+        }
+        let line = refused.as_ref().map_or(String::new(), |r| {
+            let (word, premium) = (u8::from(r.word), u8::from(r.premium));
+            format!("{} {} {} {word} {premium}", r.place, r.code, r.again)
+        });
+        self.away.refused = refused;
+        let file = self.parts.log.with_file_name("refused");
+        if let Err(e) = crate::net::write_private(&file, &line) {
+            super::said("refused place", e);
+        }
+    }
+
+    fn recall_refused(&mut self) {
+        let file = self.parts.log.with_file_name("refused");
+        let line = std::fs::read_to_string(file).unwrap_or_default();
+        self.away.refused = Refused::read(&line);
     }
 
     fn account_file(&self) -> std::path::PathBuf {
@@ -204,6 +316,7 @@ impl Keeper {
     }
 
     pub(super) fn recall(&mut self) {
+        self.recall_refused();
         let word = std::fs::read_to_string(self.account_file()).unwrap_or_default();
         let account = |linked, free| Some(Account { linked, free });
         self.away.account = match word.as_str() {

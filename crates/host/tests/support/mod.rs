@@ -19,7 +19,7 @@ use wgrest_core::tunnel::{NetPlan, Now, Op, SecretKey, Seen};
 use wgrest_core::wire::{
     AppsLive, AppsState, CheckName, CheckResult, CheckStep, EngineDoc, EngineState, ExitStatus,
     ExitTarget, Facts, Fault, FirewallFound, FixStep, ForestVpnCtx, Kind, LinkFact, LocationDoc,
-    Message, Pair, Probe, RouteFact, Step, Tier,
+    Message, Pair, Probe, RefusedChange, RouteFact, Step, Tier,
 };
 use wgrest_doubles::{lock, FakeEngine, FakeStore, FakeSupervisor};
 use wgrest_host::keeper::{ForestVpn, Keeper, KeeperParts, Machine, Slow, Walk};
@@ -84,6 +84,12 @@ pub struct World {
     pub place: std::sync::Mutex<Option<Location>>,
     /// What the engine says, and why.
     pub engine_state: std::sync::Mutex<Option<(EngineState, Option<&'static str>)>>,
+    /// The folder of the keeper that `keeper` made.
+    pub folder: std::sync::Mutex<Option<PathBuf>>,
+    /// The engine refuses a change of place, and may name when the refusal ends.
+    pub refuses: std::sync::Mutex<Option<Option<u64>>>,
+    /// The place it refused last.
+    pub refused: std::sync::Mutex<Option<Location>>,
     /// The engine gives no reply.
     pub silent: std::sync::Mutex<bool>,
     /// Held by a test to keep the check, the lookups and the probes running.
@@ -185,7 +191,9 @@ impl ForestVpn for Account {
         Ok(ExitStatus {
             state: if runs { state } else { EngineState::NotRunning },
             reason: reason.map(str::to_owned),
-            until: reason.map(|_| 4_000_000_000),
+            until: reason
+                .map(|_| 4_000_000_000)
+                .or(lock(&self.0.refuses).flatten()),
             tier: Some(if known.linked && !known.free {
                 Tier::Premium
             } else {
@@ -194,6 +202,11 @@ impl ForestVpn for Account {
             location: lock(&self.0.place).clone(),
             city: None,
             linked: runs && known.linked,
+            refused_change: lock(&self.0.refused).clone().map(|location| RefusedChange {
+                location,
+                code: "cp.quota_exceeded".to_owned(),
+                again: None,
+            }),
         })
     }
     fn locations(&self) -> Result<Vec<LocationDoc>, Refusal> {
@@ -207,7 +220,12 @@ impl ForestVpn for Account {
     }
     fn set_location(&self, place: &Location, spend: bool) -> Result<(), Refusal> {
         self.called(&format!("set_location {place} {spend}"));
-        *lock(&self.0.place) = Some(place.clone());
+        if lock(&self.0.refuses).is_some() {
+            *lock(&self.0.refused) = Some(place.clone());
+        } else {
+            *lock(&self.0.place) = Some(place.clone());
+            *lock(&self.0.refused) = None;
+        }
         Ok(())
     }
     fn pair(&self) -> Result<Pair, Refusal> {
@@ -610,7 +628,9 @@ pub fn parts(world: &Arc<World>, dir: &std::path::Path, confirm: u64) -> KeeperP
 }
 
 pub fn keeper(world: &Arc<World>) -> Keeper {
-    let mut keeper = Keeper::start(parts(world, &folder(), 60)).unwrap();
+    let dir = folder();
+    *lock(&world.folder) = Some(dir.clone());
+    let mut keeper = Keeper::start(parts(world, &dir, 60)).unwrap();
     assert_eq!(keeper.apply_all(), []);
     keeper
 }

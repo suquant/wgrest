@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use wgrest_core::code::{self, Code};
 use wgrest_core::model::{Location, Refusal, Secret};
-use wgrest_core::wire::{EngineState, ExitStatus, LocationDoc, Pair, Tier};
+use wgrest_core::wire::{EngineState, ExitStatus, LocationDoc, Pair, RefusedChange, Tier};
 use zeroize::Zeroizing;
 
 use crate::seams::{Unit, UnitName};
@@ -136,6 +136,7 @@ fn not_running() -> ExitStatus {
         location: None,
         city: None,
         linked: false,
+        refused_change: None,
     }
 }
 
@@ -162,7 +163,17 @@ fn status_of(data: &Value) -> ExitStatus {
             .and_then(|l| l.parse().ok()),
         city: text(at(data, "/location/city")),
         linked: at(data, "/linked").is_object(),
+        refused_change: refused_of(at(data, "/refused_change")),
     }
+}
+
+/// The change of place that the engine refused. A form we do not know is no error.
+fn refused_of(data: &Value) -> Option<RefusedChange> {
+    Some(RefusedChange {
+        location: at(data, "/location").as_str()?.parse().ok()?,
+        code: word(at(data, "/code")).unwrap_or("unknown").to_owned(),
+        again: None,
+    })
 }
 
 fn locations_of(data: &Value) -> Vec<LocationDoc> {

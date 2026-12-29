@@ -4,7 +4,9 @@ use wgrest_core::code::{Code, Values};
 use wgrest_core::model::{
     Change, ExitId, NewExit, NewFileExit, NewForestVpnExit, Secret, WhenDown,
 };
-use wgrest_core::wire::{Answer, ChangeAsk, Do, ExitState, ForestVpnAsk, WrittenObject};
+use wgrest_core::wire::{
+    Answer, ChangeAsk, Do, ExitState, ForestVpnAsk, RefusedChange, Tier, WrittenObject,
+};
 
 use super::shell::{Args, Done, Fail, Shell};
 use super::words;
@@ -132,7 +134,37 @@ fn list(shell: &mut Shell) -> Done {
         };
         shell.say(format_args!("{}  {name}  {standing}", exit.id))?;
     }
+    if let Some(account) = &live.forestvpn {
+        if let Some(change) = &account.refused_change {
+            let free = account.tier != Some(Tier::Premium);
+            let city = account.city.as_deref();
+            shell.say(refused(change, city, free, state.server.container))?;
+        }
+    }
     apps(shell)
+}
+
+/// What became of a choice of place that ForestVPN refused.
+fn refused(change: &RefusedChange, city: Option<&str>, free: bool, container: bool) -> String {
+    let place = words::clean(&change.location.to_string());
+    let why = match change.code.as_str() {
+        "cp.quota_exceeded" | "cp.data_cap_reached" if free => {
+            "ForestVPN Free is used up for now".to_owned()
+        }
+        "cp.quota_exceeded" | "cp.data_cap_reached" => "the plan's limit is used up".to_owned(),
+        code => format!("ForestVPN refused it ({})", words::clean(code)),
+    };
+    let stays = city.map_or("where it was".to_owned(), |c| {
+        format!("in {}", words::clean(c))
+    });
+    let next = match change.again {
+        Some(at) => format!(", and wgrest tries {place} again at {}.", words::time(at)),
+        None => {
+            let again = words::command(container, &format!("exit forestvpn {place} --yes"));
+            format!(". To try again: {again}")
+        }
+    };
+    format!("{place} could not be used: {why}. The exit stays {stays}{next}")
 }
 
 /// Whether the ForestVPN apps of the account can use this server.
@@ -150,5 +182,43 @@ fn apps(shell: &mut Shell) -> Done {
     match apps.reason {
         Some(reason) => shell.say(words::sentence(reason, &Values::new())),
         None => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn change(code: &str, again: Option<u64>) -> RefusedChange {
+        RefusedChange {
+            location: "smart".parse().unwrap(),
+            code: code.to_owned(),
+            again,
+        }
+    }
+
+    #[test]
+    fn a_refused_place_is_said_with_where_the_exit_stays_and_what_comes_next() {
+        let quota = change("cp.quota_exceeded", Some(1_800_000_000));
+        assert_eq!(
+            refused(&quota, Some("Amsterdam"), true, false),
+            "smart could not be used: ForestVPN Free is used up for now. The exit stays in Amsterdam, \
+             and wgrest tries smart again at 2027-01-15 08:00 UTC."
+        );
+        assert_eq!(
+            refused(&change("cp.data_cap_reached", None), None, false, false),
+            "smart could not be used: the plan's limit is used up. The exit stays where it was. \
+             To try again: wgrest exit forestvpn smart --yes"
+        );
+        assert_eq!(
+            refused(
+                &change("cp.client_too_old", None),
+                Some("Amsterdam"),
+                false,
+                false
+            ),
+            "smart could not be used: ForestVPN refused it (cp.client_too_old). The exit stays in \
+             Amsterdam. To try again: wgrest exit forestvpn smart --yes"
+        );
     }
 }

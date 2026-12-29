@@ -248,6 +248,7 @@ fn an_exit_that_is_not_open_is_the_reason() {
     let refused = |reason: &'static str| {
         move |e: &mut ExitReading| {
             e.status = Some(ExitStatus {
+                refused_change: None,
                 state: EngineState::StoppedRefused,
                 reason: Some(reason.into()),
                 until: Some(77),
@@ -337,6 +338,7 @@ fn what_is_only_passed_on() {
     r.apps = Some(apps.clone());
     r.arrived.insert("wg0".parse().unwrap(), 3);
     r.forestvpn = Some(ExitStatus {
+        refused_change: None,
         state: EngineState::Connected,
         reason: None,
         until: None,

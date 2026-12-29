@@ -13,7 +13,7 @@ use wgrest_doubles::lock;
 use wgrest_host::keeper::Keeper;
 
 use support::{
-    ask, ask_from, change, code, files, keeper, later, session, token, until, world, World,
+    ask, ask_from, change, code, files, keeper, later, parts, session, token, until, world, World,
 };
 
 const PROVIDER: &str = "[Interface]\nPrivateKey = KCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QEFCQ0RFRkc=\nAddress = 10.64.0.2/32\nDNS = 10.64.0.1\n[Peer]\nPublicKey = SGVsbG8gdGhpcyBpcyBub3QgYSByZWFsIGtleSAxMjM=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 192.0.2.7:51820\n";
@@ -392,4 +392,124 @@ fn what_a_providers_file_had_that_never_runs_is_said_when_it_is_added() {
     let reply = ask(&mut keeper, &token(), change(what));
     let notes = &reply["written"]["exit"]["notes"];
     assert_eq!(notes[0]["code"], "exit_file_hooks", "{reply}");
+}
+
+fn asks(world: &World, place: &str) -> usize {
+    let call = format!("set_location {place} true");
+    lock(&world.account_calls)
+        .iter()
+        .filter(|c| **c == call)
+        .count()
+}
+
+/// Lets the engine be read some times, each `seconds` after the last.
+fn reads(world: &World, keeper: &mut Keeper, seconds: u64) {
+    for _ in 0..3 {
+        let calls = lock(&world.account_calls).len();
+        later(world, keeper, seconds);
+        until(keeper, |_| lock(&world.account_calls).len() > calls);
+    }
+}
+
+fn wall(world: &World) -> u64 {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    now.as_secs() + world.later.load(Ordering::Relaxed)
+}
+
+/// The exit stands in Amsterdam and the engine refuses to move it to Frankfurt.
+fn refused(free: bool, names: Option<u64>) -> (Arc<World>, Keeper, u64) {
+    let (world, mut keeper) = plain();
+    account(&world, true, free);
+    *lock(&world.place) = Some("nl-ams".parse().unwrap());
+    let again = wall(&world) + names.unwrap_or(3600);
+    *lock(&world.refuses) = Some(names.map(|_| again));
+    ask(&mut keeper, &token(), forestvpn_exit("de-fra", free));
+    until(&mut keeper, |_| asks(&world, "de-fra") == 1);
+    later(&world, &mut keeper, 11);
+    until(&mut keeper, |k| {
+        live(k)["forestvpn"]["refused_change"]["location"] == "de-fra"
+    });
+    (world, keeper, again)
+}
+
+fn shown_again(keeper: &mut Keeper) -> Value {
+    live(keeper)["forestvpn"]["refused_change"]["again"].clone()
+}
+
+#[test]
+fn a_refused_place_is_asked_again_only_when_the_refusal_can_be_over() {
+    for free in [true, false] {
+        let (world, mut keeper, again) = refused(free, Some(7200));
+        assert_eq!(shown_again(&mut keeper), again, "free {free}");
+        reads(&world, &mut keeper, 600);
+        assert_eq!(asks(&world, "de-fra"), 1, "free {free}");
+        // Past the time the engine named: one try, which it refuses again.
+        reads(&world, &mut keeper, 2000);
+        assert_eq!(asks(&world, "de-fra"), 2, "free {free}");
+        let shown = shown_again(&mut keeper);
+        if free {
+            // The admin's word was good for that one try.
+            assert_eq!(shown, Value::Null);
+            // Neither time nor a call that only adds devices asks again.
+            ask(&mut keeper, &token(), forestvpn_exit("de-fra", false));
+            reads(&world, &mut keeper, 4000);
+            assert_eq!(asks(&world, "de-fra"), 2);
+            assert_eq!(
+                live(&mut keeper)["forestvpn"]["refused_change"]["location"],
+                "de-fra"
+            );
+        } else {
+            assert!(shown.as_u64().unwrap() > wall(&world));
+            // And again an hour after a try that was refused without a new time.
+            reads(&world, &mut keeper, 600);
+            assert_eq!(asks(&world, "de-fra"), 2);
+            reads(&world, &mut keeper, 700);
+            assert_eq!(asks(&world, "de-fra"), 3);
+        }
+    }
+}
+
+#[test]
+fn a_refusal_without_a_time_waits_an_hour() {
+    let (world, mut keeper, _) = refused(false, None);
+    reads(&world, &mut keeper, 1000);
+    assert_eq!(asks(&world, "de-fra"), 1);
+    reads(&world, &mut keeper, 400);
+    assert_eq!(asks(&world, "de-fra"), 2);
+}
+
+#[test]
+fn another_choice_ends_the_wait_and_so_does_the_old_one_again() {
+    for free in [true, false] {
+        let (world, mut keeper, _) = refused(free, Some(7200));
+        // The same place, chosen anew: asked at once, though the engine still tells of the refusal.
+        let pick = |place: &str| {
+            change(json!({"edit_exit": {"id": "forestvpn", "etag": "*",
+                "edit": {"location": place, "spend_connection": free}}}))
+        };
+        ask(&mut keeper, &token(), pick("de-fra"));
+        until(&mut keeper, |_| asks(&world, "de-fra") == 2);
+        // The place the exit stands at: nothing is refused any more.
+        ask(&mut keeper, &token(), pick("nl-ams"));
+        until(&mut keeper, |k| {
+            live(k)["forestvpn"]["refused_change"].is_null()
+        });
+        reads(&world, &mut keeper, 4000);
+        assert_eq!(asks(&world, "de-fra"), 2, "free {free}");
+    }
+}
+
+#[test]
+fn the_wait_and_the_admins_word_outlive_the_keeper() {
+    let (world, _, again) = refused(true, Some(7200));
+    let dir = lock(&world.folder).clone().unwrap();
+    let mut keeper = Keeper::start(parts(&world, &dir, 60)).unwrap();
+    keeper.apply_all();
+    reads(&world, &mut keeper, 600);
+    assert_eq!(asks(&world, "de-fra"), 1);
+    assert_eq!(shown_again(&mut keeper), again);
+    // Also when the engine forgot what it refused.
+    *lock(&world.refused) = None;
+    reads(&world, &mut keeper, 2000);
+    assert_eq!(asks(&world, "de-fra"), 2);
 }

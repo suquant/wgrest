@@ -175,6 +175,7 @@ impl Fake {
         let linked = self.has("linked");
         let free = self.has("free") || !linked;
         self.live.forestvpn = self.has("engine").then(|| ForestVpnLive {
+            refused_change: None,
             linked,
             tier: Some(if free { Tier::Free } else { Tier::Premium }),
             city: Some("London".to_owned()),

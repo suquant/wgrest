@@ -7,6 +7,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use super::AppsLive;
+use super::RefusedChange;
 use crate::code::{Code, Values};
 use crate::model::{DeviceId, ExitId, Hash, HostFile, IfName, Location};
 use crate::tunnel::{IpNet, Now, PublicKey, Seen};
@@ -315,6 +316,8 @@ pub struct ExitStatus {
     pub city: Option<String>,
     /// An account is linked.
     pub linked: bool,
+    /// The change of place that was refused.
+    pub refused_change: Option<RefusedChange>,
 }
 
 /// The states of the ForestVPN engine. They only explain; a probe decides.

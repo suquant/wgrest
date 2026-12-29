@@ -204,6 +204,7 @@ pub fn live(state: &State, readings: &Readings, now: Now) -> Live {
             linked: s.linked,
             tier: s.tier,
             city: s.city.clone(),
+            refused_change: s.refused_change.clone(),
         }),
         arrived: readings.arrived.clone(),
         old_address,

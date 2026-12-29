@@ -74,6 +74,9 @@ pub(super) struct Away {
     /// The admin said that the place may be changed.
     pub(super) word: bool,
     pub(super) placing: bool,
+    /// A new choice of the admin that the engine has not been asked for.
+    pub(super) picked: bool,
+    pub(super) refused: Option<super::account::Refused>,
     /// A new engine has to answer by then, or the old one comes back.
     pub(super) trial: Option<Duration>,
     /// The addresses of providers' host names, and when each was looked up.

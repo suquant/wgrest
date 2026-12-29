@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use wgrest_core::code::Code;
 use wgrest_core::model::{Location, Secret};
-use wgrest_core::wire::{EngineState, ExitStatus, Tier};
+use wgrest_core::wire::{EngineState, ExitStatus, RefusedChange, Tier};
 
 use super::fake::{cmd, dir, serve, Answer, Fake};
 use super::{apps_possible, forget_identity, unit, Client, STATE};
@@ -311,4 +311,43 @@ fn removing_forestvpn_deletes_only_the_identity_that_wgrest_made() {
 fn a_refusal_that_the_engine_does_not_explain_names_the_step() {
     let refusal = super::refusal(Some("something new"));
     assert!(refusal.values.contains_key("step"), "{refusal:?}");
+}
+
+#[test]
+fn a_refused_change_is_read_and_strange_forms_of_it_are_no_error() {
+    let status = |name, note: &str| {
+        let reply = format!(
+            r#"{{"ok":true,"data":{{"v":1,"state":"connected","details":{{"retry_at":1800000000}},"location":{{"chosen":"nl-ams"}},"plan":{{"tier":"free"}}{note}}}}}"#
+        );
+        status_of(name, Box::leak((reply + "\n").into_boxed_str()))
+    };
+    let read = status(
+        "rc1",
+        r#","refused_change":{"location":"de-fra","code":"cp.quota_exceeded"}"#,
+    );
+    assert_eq!(
+        read.refused_change,
+        Some(RefusedChange {
+            location: "de-fra".parse().unwrap(),
+            code: "cp.quota_exceeded".to_owned(),
+            again: None,
+        })
+    );
+    assert_eq!(read.until, Some(1_800_000_000));
+    // An engine before 0.38 says nothing of it.
+    assert_eq!(status("rc2", "").refused_change, None);
+    for (name, note) in [
+        ("rc3", r#","refused_change":null"#),
+        ("rc4", r#","refused_change":"de-fra""#),
+        (
+            "rc5",
+            r#","refused_change":{"location":"Not A Place","code":"cp.x"}"#,
+        ),
+    ] {
+        let read = status(name, note);
+        assert_eq!(read.refused_change, None, "{note}");
+        assert_eq!(read.location, Some("nl-ams".parse().unwrap()));
+    }
+    let odd = status("rc6", r#","refused_change":{"location":"de-fra","code":7}"#);
+    assert_eq!(odd.refused_change.unwrap().code, "unknown");
 }

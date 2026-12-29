@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{AppsLive, Problem, Standing, Step, Tier};
 use crate::code::{Code, Values};
-use crate::model::{BrokenFile, DeviceId, ExitId, ExitRef, Hash, IfName, Revision, Secret};
+use crate::model::{
+    BrokenFile, DeviceId, ExitId, ExitRef, Hash, IfName, Location, Revision, Secret,
+};
 
 /// `GET /live`: what moves. The page shows it as it is; only `live()` judges.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -60,6 +62,22 @@ pub struct ForestVpnLive {
     pub tier: Option<Tier>,
     /// The city in use.
     pub city: Option<String>,
+    /// The place of the file was refused; the exit stays where it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused_change: Option<RefusedChange>,
+}
+
+/// A change of the exit's place that ForestVPN refused.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct RefusedChange {
+    /// The place that was asked for.
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub location: Location,
+    /// ForestVPN's code, such as `cp.quota_exceeded`.
+    pub code: String,
+    /// Unix time it is asked for again; none where only the admin's choice asks.
+    pub again: Option<u64>,
 }
 
 /// A fault as the page, the shell and `/metrics` show it.

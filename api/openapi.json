@@ -1611,6 +1611,17 @@
             "description": "An account is linked.",
             "type": "boolean"
           },
+          "refused_change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RefusedChange",
+                "description": "The place of the file was refused; the exit stays where it was."
+              }
+            ]
+          },
           "tier": {
             "oneOf": [
               {
@@ -2854,6 +2865,33 @@
           "vpn"
         ],
         "type": "string"
+      },
+      "RefusedChange": {
+        "description": "A change of the exit's place that ForestVPN refused.",
+        "properties": {
+          "again": {
+            "description": "Unix time it is asked for again; none where only the admin's choice asks.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "code": {
+            "description": "ForestVPN's code, such as `cp.quota_exceeded`.",
+            "type": "string"
+          },
+          "location": {
+            "description": "The place that was asked for.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location",
+          "code"
+        ],
+        "type": "object"
       },
       "RestoreAsk": {
         "additionalProperties": false,

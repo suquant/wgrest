@@ -343,6 +343,7 @@ fn live() -> Live {
             linked: true,
             tier: Some(Tier::Premium),
             city: Some("London".into()),
+            refused_change: None,
         }),
         arrived: [(net(), 8)].into(),
         confirm: Some(Confirm { id: 1, until: 2 }),

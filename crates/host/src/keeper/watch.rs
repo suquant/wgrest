@@ -294,7 +294,10 @@ impl Keeper {
                 .apps
                 .clone()
                 .filter(|_| self.want.server.forestvpn_apps),
-            forestvpn: self.away.status.clone(),
+            forestvpn: self.away.status.clone().map(|mut status| {
+                status.refused_change = self.refused_change();
+                status
+            }),
             offline: self.away.offline,
         }
     }
@@ -313,6 +316,7 @@ impl Keeper {
                 linked: true,
                 tier: None,
                 city: None,
+                refused_change: None,
             });
             shown.linked = true;
             let plan = if account.free {
