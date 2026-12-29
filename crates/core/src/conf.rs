@@ -287,16 +287,6 @@ pub fn device_file(
     } else {
         host.to_owned()
     };
-    let mut address = format!("{}/32", device.address4?);
-    if let Some(a) = device.address6.filter(|_| ipv6_on(server, facts)) {
-        address.push_str(&format!(", {a}/128"));
-    } else if device.access == Access::Everything {
-        // An address that leads nowhere. Without one of its family some systems leave `::/0`
-        // out, and the phone's own IPv6 goes beside the VPN.
-        let [a, b, c, d] = device.address4?.octets().map(u16::from);
-        let held = Ipv6Addr::new(0xfd00, 0, 0, 0, 0, 0, a << 8 | b, c << 8 | d);
-        address.push_str(&format!(", {held}/128"));
-    }
     let resolver = net.address4.addr();
     let allowed: Vec<String> = match &device.access {
         Access::Everything => vec!["0.0.0.0/0".to_owned(), "::/0".to_owned()],
@@ -312,6 +302,16 @@ pub fn device_file(
                 .collect()
         }
     };
+    let mut address = format!("{}/32", device.address4?);
+    if let Some(a) = device.address6.filter(|_| ipv6_on(server, facts)) {
+        address.push_str(&format!(", {a}/128"));
+    } else if allowed.iter().any(|range| range.contains(':')) {
+        // An address that leads nowhere. Without one of its family some systems leave an IPv6
+        // range out, and the phone's own IPv6 goes beside the VPN.
+        let [a, b, c, d] = device.address4?.octets().map(u16::from);
+        let held = Ipv6Addr::new(0xfd00, 0, 0, 0, 0, 0, a << 8 | b, c << 8 | d);
+        address.push_str(&format!(", {held}/128"));
+    }
     let own = match kind {
         ClientKind::Wireguard => format!("DNS = {resolver}\n"),
         // `fv` sets no resolver and refuses a file that names one.

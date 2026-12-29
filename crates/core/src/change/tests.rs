@@ -543,21 +543,36 @@ fn a_device_file_per_access_client_and_kind_of_device() {
 #[test]
 fn on_a_kernel_without_ipv6_a_device_file_is_that_of_ipv6_off() {
     let (raw, state) = start();
-    let (_, state) = apply(&raw, &state, &add("phone", 3));
-    let net0 = &state.networks[0];
+    let (raw, state) = apply(&raw, &state, &add("phone", 3));
+    let (_, state) = apply(&raw, &state, &add("router", 4));
+    let mut net0 = state.networks[0].clone();
+    net0.devices[1].site_lan = vec![net("2001:db8::/32")];
     let without = Facts {
         no_ipv6: true,
         ..Facts::default()
     };
     let mut off = state.server.clone();
     off.ipv6 = false;
-    for access in [Access::Everything, Access::Lan] {
+    for access in [
+        Access::Everything,
+        Access::Lan,
+        Access::Custom(vec![net("0.0.0.0/0"), net("::/0")]),
+        Access::Custom(vec![net("2000::/3")]),
+        Access::Custom(vec![net("10.0.0.0/8")]),
+    ] {
         let mut device = net0.devices[0].clone();
         device.access = access;
         let file = |server: &Server, facts: &Facts| {
-            let file = conf::device_file(server, net0, &device, ClientKind::Wireguard, facts);
+            let file = conf::device_file(server, &net0, &device, ClientKind::Wireguard, facts);
             file.unwrap().file.expose().to_owned()
         };
-        assert_eq!(file(&state.server, &without), file(&off, &Facts::default()));
+        let text = file(&state.server, &without);
+        assert_eq!(text, file(&off, &Facts::default()));
+        // A range of a family that the device has no address of is left out by some systems.
+        let six = |key: &str| {
+            let line = text.lines().find(|line| line.starts_with(key));
+            line.unwrap().contains(':')
+        };
+        assert_eq!(six("Address"), six("AllowedIPs"), "{text}");
     }
 }
