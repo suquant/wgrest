@@ -88,6 +88,8 @@ pub struct World {
     pub folder: std::sync::Mutex<Option<PathBuf>>,
     /// The engine refuses a change of place, and may name when the refusal ends.
     pub refuses: std::sync::Mutex<Option<Option<u64>>>,
+    /// The engine does not take a change of place, and answers this.
+    pub not_taken: std::sync::Mutex<Option<Code>>,
     /// The place it refused last.
     pub refused: std::sync::Mutex<Option<Location>>,
     /// The engine gives no reply.
@@ -222,6 +224,9 @@ impl ForestVpn for Account {
     }
     fn set_location(&self, place: &Location, spend: bool) -> Result<(), Refusal> {
         self.called(&format!("set_location {place} {spend}"));
+        if let Some(code) = *lock(&self.0.not_taken) {
+            return Err(code.into());
+        }
         if lock(&self.0.refuses).is_some() {
             *lock(&self.0.refused) = Some(place.clone());
         } else {

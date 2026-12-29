@@ -233,21 +233,23 @@ impl Keeper {
         }
         // Another plan may take what the old one refused.
         refused = refused.filter(|r| r.premium || !premium);
-        let mut retry = false;
+        // The later try, with the word as it stood before it.
+        let mut retry = None;
         if let Some(r) = &mut refused {
             if now >= r.again && (premium || r.word) && !self.away.placing {
-                (r.word, r.again, retry) = (false, now + REFUSED_FOR, true);
+                retry = Some(r.word);
+                (r.word, r.again) = (false, now + REFUSED_FOR);
             }
         }
-        let waits = refused.is_some() && !retry;
+        let waits = refused.is_some() && retry.is_none();
         self.keep_refused(refused);
-        if waits || self.away.placing || !(retry || self.away.word || premium) {
+        if waits || self.away.placing || !(retry.is_some() || self.away.word || premium) {
             return;
         }
         self.away.carried = self.away.word.then(|| place.clone());
         (self.away.placing, self.away.word, self.away.picked) = (true, false, false);
         let account = self.parts.forestvpn.clone();
-        self.spawn(move || Job::Placed(account.set_location(&place, true)));
+        self.spawn(move || Job::Placed(retry, account.set_location(&place, true)));
     }
 
     /// What the page and the shell say of a refusal.
@@ -261,10 +263,19 @@ impl Keeper {
         })
     }
 
-    pub(super) fn placed(&mut self, done: Result<(), Refusal>) {
+    pub(super) fn placed(&mut self, retry: Option<bool>, done: Result<(), Refusal>) {
         self.away.placing = false;
-        if let Err(e) = done {
-            eprintln!("place: {}", e.code);
+        let Err(e) = done else {
+            return;
+        };
+        eprintln!("place: {}", e.code);
+        // The engine did not take the later try, as before it has its list of places: nothing
+        // was spent, so the word stays and the try is made again.
+        if matches!(e.code, Code::NotFound | Code::BadRequest) {
+            if let (Some(word), Some(mut r)) = (retry, self.away.refused.clone()) {
+                (r.word, r.again) = (word, self.now().wall + 60);
+                self.keep_refused(Some(r));
+            }
         }
     }
 

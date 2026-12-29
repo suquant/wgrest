@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
+use wgrest_core::code::Code;
 use wgrest_core::wire::{EngineState, ForestVpnCtx};
 use wgrest_doubles::lock;
 use wgrest_host::keeper::Keeper;
@@ -576,4 +577,30 @@ fn a_later_time_from_the_engine_moves_the_wait_also_when_the_old_one_has_passed(
     reads(&world, &mut keeper, 11);
     assert_eq!(asks(&world, "de-fra"), 1);
     assert_eq!(shown_again(&mut keeper), next);
+}
+
+// The engine opens its socket before it has its list of places, and knows none until then.
+#[test]
+fn a_later_try_that_the_engine_does_not_take_is_made_again_in_a_minute() {
+    for free in [true, false] {
+        for not_taken in [Code::NotFound, Code::BadRequest, Code::ExitNoAnswer] {
+            let (world, mut keeper, _) = refused(free, Some(7200));
+            *lock(&world.not_taken) = Some(not_taken);
+            later(&world, &mut keeper, 7300);
+            until(&mut keeper, |_| asks(&world, "de-fra") == 2);
+            if not_taken == Code::ExitNoAnswer {
+                // It may have taken this one: the word is spent, and Premium waits an hour.
+                reads(&world, &mut keeper, 70);
+                assert_eq!(asks(&world, "de-fra"), 2, "free {free}");
+                continue;
+            }
+            until(&mut keeper, |k| {
+                let again = shown_again(k).as_u64();
+                again.is_some_and(|at| at <= wall(&world) + 60)
+            });
+            *lock(&world.not_taken) = None;
+            later(&world, &mut keeper, 61);
+            until(&mut keeper, |_| asks(&world, "de-fra") == 3);
+        }
+    }
 }
