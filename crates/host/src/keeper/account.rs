@@ -173,6 +173,13 @@ impl Keeper {
         }
     }
 
+    /// The word was for the exit that was there: one that comes back asks nothing by itself.
+    pub(super) fn forget_refused_without_exit(&mut self) {
+        if self.wanted_place().is_none() {
+            self.keep_refused(None);
+        }
+    }
+
     fn wanted_place(&self) -> Option<Location> {
         self.want.exits.iter().find_map(|e| match e {
             Exit::ForestVpn { location, .. } => Some(location.clone()),

@@ -604,3 +604,20 @@ fn a_later_try_that_the_engine_does_not_take_is_made_again_in_a_minute() {
         }
     }
 }
+
+#[test]
+fn the_kept_word_goes_with_the_exit_it_was_given_for() {
+    let (world, mut keeper, _) = refused(true, Some(7200));
+    let kept = lock(&world.folder).clone().unwrap().join("refused");
+    assert!(!std::fs::read_to_string(&kept).unwrap().is_empty());
+    // With no exit and no apps the engine is stopped and no status is read.
+    ask(
+        &mut keeper,
+        &token(),
+        change(json!({"remove_exit": "forestvpn"})),
+    );
+    later(&world, &mut keeper, 11);
+    until(&mut keeper, |_| {
+        std::fs::read_to_string(&kept).unwrap().is_empty()
+    });
+}

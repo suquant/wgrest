@@ -309,6 +309,8 @@ impl Keeper {
                 Err(e) => eprintln!("engine: {}", e.code),
             }
         }
+        // Also while the engine is stopped and no status is read.
+        self.forget_refused_without_exit();
         if now.boot < self.away.next || self.away.reading || !self.wanted(&self.want) {
             return;
         }
