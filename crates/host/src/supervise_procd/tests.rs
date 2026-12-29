@@ -81,7 +81,8 @@ fn what_runs_is_what_procd_says() {
         .procd()
         .running(name.clone())
         .unwrap());
-    assert!(!Ubus::new("down", &says(false))
+    // One that waits for its next start: procd starts it again, so it is to be stopped.
+    assert!(Ubus::new("down", &says(false))
         .procd()
         .running(name.clone())
         .unwrap());
@@ -122,6 +123,18 @@ fn an_engine_that_is_not_there_is_named() {
         .ensure(&unit())
         .unwrap_err();
     assert_eq!(refused.code, Code::NotApplied);
+}
+
+#[test]
+fn a_stop_of_an_engine_that_waits_for_its_next_start_deletes_it() {
+    let waits = Ubus::new(
+        "waits",
+        "case \"$3\" in delete) ;; *) grep -q delete \"${0%ubus}calls\" && echo '{}' || \\
+         echo '{\"wgrest-exit\":{\"instances\":{\"instance1\":{\"running\":false}}}}' ;; esac",
+    );
+    assert!(waits.procd().running(UnitName::Exit).unwrap());
+    waits.procd().stop(UnitName::Exit).unwrap();
+    assert!(!waits.procd().running(UnitName::Exit).unwrap());
 }
 
 // procd answers a delete at once and ends the process behind it.

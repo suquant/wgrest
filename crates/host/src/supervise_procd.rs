@@ -86,7 +86,7 @@ impl Supervisor for Procd {
         self.call("delete", &json!({"name": service}))?;
         // procd answers at once and ends the process behind it, killing it after 5 s.
         for _ in 0..70 {
-            if !self.running(name.clone())? {
+            if self.instance(&name)? != Some(true) {
                 return Ok(());
             }
             thread::sleep(Duration::from_millis(100));
@@ -94,15 +94,22 @@ impl Supervisor for Procd {
         Err(fault(Code::NotApplied, &service))
     }
 
+    // Also one that waits for its next start: procd starts it again by itself.
     fn running(&self, name: UnitName) -> Result<bool, Fault> {
-        let service = service(&name);
+        Ok(self.instance(&name)?.is_some())
+    }
+}
+
+impl Procd {
+    /// Whether the process of the service runs; none for a service that procd does not have.
+    fn instance(&self, name: &UnitName) -> Result<Option<bool>, Fault> {
+        let service = service(name);
         let said = self.call("list", &json!({"name": service}))?;
         let said: Json = said
             .and_then(|text| serde_json::from_slice(&text).ok())
             .ok_or_else(|| fault(Code::NotApplied, &service))?;
         let instance = said.get(&service).and_then(|s| s.get("instances"));
-        let running = instance.and_then(|i| i.get("instance1")?.get("running")?.as_bool());
-        Ok(running == Some(true))
+        Ok(instance.and_then(|i| i.get("instance1")?.get("running")?.as_bool()))
     }
 }
 
