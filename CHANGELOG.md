@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The container image no longer holds GNU tar: the one of its base does the same work, and the scan's last open findings were in that package.
+
 ### Fixed
 
 - When the disk was full, installing ForestVPN's engine mostly said that the file is not the one ForestVPN signed. It says that the disk is full.
