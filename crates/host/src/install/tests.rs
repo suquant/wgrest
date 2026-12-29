@@ -361,8 +361,14 @@ fn a_full_disk_is_not_called_a_wrong_file() {
         let script = format!("echo '{text}' >&2; exit 2");
         run("sh", &["-c", &script], b"").unwrap_err().code
     };
-    let full = "tar: fv: Cannot write: No space left on device";
-    assert_eq!(says(full), Code::DiskFull);
+    // GNU tar when nothing fitted, GNU tar when a part did, busybox.
+    for full in [
+        "tar: fv: Cannot write: No space left on device",
+        "tar: fv: Wrote only 6656 of 10240 bytes",
+        "tar: write error: No space left on device",
+    ] {
+        assert_eq!(says(full), Code::DiskFull, "{full}");
+    }
     assert_eq!(
         says("tar: fv: Not found in archive"),
         Code::DownloadMismatch

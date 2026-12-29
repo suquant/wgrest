@@ -169,7 +169,11 @@ fn run(program: &str, args: &[&str], input: &[u8]) -> Result<Vec<u8>, Refusal> {
         sys::run(&mut Pass::default(), program, args, input).map_err(|_| not_applied("engine"))?;
     if out.status.success() {
         Ok(out.stdout)
-    } else if String::from_utf8_lossy(&out.stderr).contains("No space left on device") {
+    } else if ["No space left on device", "Wrote only"]
+        .iter()
+        // GNU tar says only the second when a part of a block still fitted.
+        .any(|full| String::from_utf8_lossy(&out.stderr).contains(full))
+    {
         Err(Code::DiskFull.into())
     } else {
         Err(mismatch())
