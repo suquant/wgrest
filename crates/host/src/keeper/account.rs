@@ -193,6 +193,9 @@ impl Keeper {
         {
             self.keep_refused(None);
         }
+        if self.away.carried != wanted {
+            self.away.carried = None;
+        }
         let Some(status) = &self.away.status else {
             return;
         };
@@ -218,11 +221,13 @@ impl Keeper {
             refused = Some(Refused {
                 place: place.clone(),
                 code: said.code.clone(),
-                // The engine's latest word, as long as the wait runs.
-                again: named
-                    .filter(|_| now < again || old.is_none())
-                    .unwrap_or(again),
-                word: old.as_ref().is_none_or(|r| r.word),
+                // The engine's latest word.
+                again: named.unwrap_or(again),
+                // A new record has the word only if the ask that it answers carried it.
+                word: (old.as_ref()).map_or_else(
+                    || self.away.carried.take().as_ref() == Some(&place),
+                    |r| r.word,
+                ),
                 premium: old.map_or(premium, |r| r.premium),
             });
         }
@@ -239,6 +244,7 @@ impl Keeper {
         if waits || self.away.placing || !(retry || self.away.word || premium) {
             return;
         }
+        self.away.carried = self.away.word.then(|| place.clone());
         (self.away.placing, self.away.word, self.away.picked) = (true, false, false);
         let account = self.parts.forestvpn.clone();
         self.spawn(move || Job::Placed(account.set_location(&place, true)));

@@ -513,3 +513,67 @@ fn the_wait_and_the_admins_word_outlive_the_keeper() {
     reads(&world, &mut keeper, 2000);
     assert_eq!(asks(&world, "de-fra"), 2);
 }
+
+/// One reading of the engine that shows `chosen`, and `refused` as the place it refused last.
+fn reads_as(world: &World, keeper: &mut Keeper, chosen: &str, refused: Option<&str>) {
+    *lock(&world.place) = Some(chosen.parse().unwrap());
+    *lock(&world.refused) = refused.map(|p| p.parse().unwrap());
+    reads(world, keeper, 11);
+}
+
+#[test]
+fn a_reading_made_while_the_engine_asks_does_not_give_the_word_back() {
+    let (world, mut keeper, _) = refused(true, Some(7200));
+    reads(&world, &mut keeper, 3000);
+    assert_eq!(asks(&world, "de-fra"), 2);
+    // The engine shows the asked place as chosen before it has its answer.
+    reads_as(&world, &mut keeper, "de-fra", None);
+    reads_as(&world, &mut keeper, "nl-ams", Some("de-fra"));
+    reads(&world, &mut keeper, 4000);
+    reads(&world, &mut keeper, 4000);
+    assert_eq!(asks(&world, "de-fra"), 2);
+    assert_eq!(shown_again(&mut keeper), Value::Null);
+}
+
+#[test]
+fn a_word_that_the_admin_never_gave_is_not_made_up() {
+    // Refused on Premium, where no word is asked for; then the plan ends.
+    let (world, mut keeper, _) = refused(false, Some(7200));
+    account(&world, true, true);
+    reads(&world, &mut keeper, 3000);
+    assert_eq!(asks(&world, "de-fra"), 1);
+    assert_eq!(shown_again(&mut keeper), Value::Null);
+}
+
+#[test]
+fn the_old_place_and_back_without_the_word_asks_nothing() {
+    // On Free: back to the old place, then the refused one again without the word.
+    let (world, mut keeper, _) = refused(true, Some(7200));
+    ask(&mut keeper, &token(), forestvpn_exit("nl-ams", true));
+    reads(&world, &mut keeper, 11);
+    ask(&mut keeper, &token(), forestvpn_exit("de-fra", false));
+    reads(&world, &mut keeper, 4000);
+    reads(&world, &mut keeper, 4000);
+    assert_eq!(asks(&world, "de-fra"), 1);
+}
+
+#[test]
+fn a_later_time_from_the_engine_moves_the_wait_also_when_the_old_one_has_passed() {
+    let (world, mut keeper, _) = refused(true, Some(7200));
+    reads(&world, &mut keeper, 2000);
+    // No reading with the old time is under way once this one is shown.
+    account(&world, false, true);
+    later(&world, &mut keeper, 11);
+    until(&mut keeper, |k| {
+        k.tick();
+        live(k)["forestvpn"]["linked"] == false
+    });
+    account(&world, true, true);
+    // The engine's own try was refused again; the first reading after the old time says so.
+    let next = wall(&world) + 90_000;
+    *lock(&world.refuses) = Some(Some(next));
+    later(&world, &mut keeper, 1500);
+    reads(&world, &mut keeper, 11);
+    assert_eq!(asks(&world, "de-fra"), 1);
+    assert_eq!(shown_again(&mut keeper), next);
+}
