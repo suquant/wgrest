@@ -211,7 +211,8 @@ row_free() {
     own=$(curl -s -m 10 "$trace" | sed -n 's/^ip=//p')
     out=$(on phone curl -s -m 10 "$trace" | sed -n 's/^ip=//p')
     [ -n "$own" ] && [ -n "$out" ] && [ "$own" != "$out" ] || fail "the address seen outside is this server's"
-    ask "wgrestmarker$RANDOM" || fail "no answer to the device's resolver question"
+    # Asked again as a device does: one lost packet of the line is no fault.
+    within 15 ask "wgrestmarker$RANDOM" || fail "no answer to the device's resolver question"
     v6=$(on phone curl -s -m 10 "$trace6" | sed -n 's/^ip=//p')
     [ "$v6" != fd00:9::2 ] || fail "IPv6 left by the server"
     placed() { [ -n "$(live '.forestvpn.city // empty')" ]; }
