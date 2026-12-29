@@ -481,7 +481,7 @@ row_quantum() {
     ip -n quantum route add default via 10.202.0.1
     setsid -f ip netns exec quantum /var/lib/wgrest/engine/"$(head -n1 /var/lib/wgrest/engine/installed)"/fv \
         run --iface qc0 --config "$S/quantum.conf" </dev/null >"$S/quantum.log" 2>&1
-    must "the quantum client" 25 on quantum ping -c1 -W1 10.86.12.1
+    must "the quantum client" 25 on quantum ping -c1 -W1 -I qc0 10.86.12.1
     marked() { [ "$(live ".devices[\"$(device quantum)\"].quantum")" = true ]; }
     must "shown as post-quantum" 20 marked
     # A device that was just rewritten starts a new session: up to 16 s.
@@ -527,7 +527,7 @@ row_linked() {
 
 row_refusal() {
     wait_open
-    local place state='' n=0 t
+    local place state='' kept='' n=0 t
     for place in de-fra nl-ams gb-lon us-nyc sg-sin de-fra nl-ams; do
         api PATCH "/exits/forestvpn?confirm=now" "{\"location\":\"$place\",\"spend_connection\":true}" >/dev/null || fail "place $place"
         n=$((n + 1))
@@ -539,7 +539,18 @@ row_refusal() {
             sleep 1
         done
     done
-    [ "$state" = used_up ] || fail "not refused after $n changes of the place: $state"
+    # From 0.38 a refused change leaves the exit open at the place before it. What is refused then is a start that
+    # cannot take up the connection it had.
+    if [ "$state" = open ]; then
+        through || fail "a refused change of the place cut the device"
+        kept=", the exit stayed open until a new connection was needed"
+        api DELETE /exits/forestvpn >/dev/null || fail "remove the exit"
+        rm /var/lib/wgrest/fvpn/session.conf || fail "no kept connection"
+        api POST /exits/forestvpn "{\"location\":\"smart\",\"when_down\":\"block\",\"devices\":[\"$(device phone)\"],\"spend_connection\":true}" >/dev/null ||
+            fail "add the exit again"
+        used() { [ "$(live .exits.forestvpn.state)" = used_up ]; }
+        must "the refusal after $n changes of the place" 60 used
+    fi
     local doc until
     until=$(live .exits.forestvpn.until)
     [ "$until" -gt "$(date +%s)" ] || fail "no time of return"
@@ -552,7 +563,7 @@ row_refusal() {
     local said
     said=$(wgrest exit list) || fail "the shell: exit list"
     [[ "$said" == *'used up until'* ]] || fail "the shell does not say it"
-    echo "refused after $n changes of the place: exit used up until $(date -u -d "@$until" +%H:%M) UTC, its device blocked and told, Direct goes on"
+    echo "refused after $n changes of the place$kept: exit used up until $(date -u -d "@$until" +%H:%M) UTC, its device blocked and told, Direct goes on"
 }
 
 # The account: what can be said without one, and with one the row itself.
