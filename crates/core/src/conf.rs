@@ -12,6 +12,7 @@ use crate::model::{
     Access, BrokenFile, Bundle, BundleFile, Device, DeviceId, DeviceKey, HostFile, IfName, Network,
     Server, State,
 };
+use crate::netplan::ipv6_on;
 use crate::tunnel::{IpNet, PublicKey};
 use crate::wire::{ClientKind, DeviceFile, Facts, KEY_GAP};
 
@@ -246,7 +247,7 @@ pub fn commands(text: &str) -> Vec<String> {
 /// the server's uplinks.
 fn local(server: &Server, net: &Network, device: &Device, facts: &Facts) -> Vec<IpNet> {
     let mut all = vec![net.address4.network()];
-    let six = net.address6.filter(|_| server.ipv6);
+    let six = net.address6.filter(|_| ipv6_on(server, facts));
     all.extend(six.map(|a| a.network()));
     let sites = net.devices.iter().filter(|d| d.id != device.id);
     all.extend(sites.flat_map(|d| d.site_lan.iter().copied()));
@@ -287,7 +288,7 @@ pub fn device_file(
         host.to_owned()
     };
     let mut address = format!("{}/32", device.address4?);
-    if let Some(a) = device.address6.filter(|_| server.ipv6) {
+    if let Some(a) = device.address6.filter(|_| ipv6_on(server, facts)) {
         address.push_str(&format!(", {a}/128"));
     } else if device.access == Access::Everything {
         // An address that leads nowhere. Without one of its family some systems leave `::/0`

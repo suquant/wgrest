@@ -159,6 +159,7 @@ fn server_doc() -> ServerDoc {
         served: None,
         dns: ServerDns::Address([9, 9, 9, 9].into()),
         ipv6: true,
+        no_ipv6: false,
         new_device_exit: ExitRef::Direct,
         hide_forestvpn: false,
         other_firewalls: OtherFirewalls::Ask,

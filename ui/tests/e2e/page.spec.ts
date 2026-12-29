@@ -667,3 +667,12 @@ test('a proxy is set by its address, and the way back is the certificate of the 
   await expect(dialog).toHaveCount(0)
   expect((await asked())[1]).toEqual({ certificate: 'own' })
 })
+
+test('a kernel without IPv6: Settings says so and offers no switch', async ({ page, request }) => {
+  await world(request, { server: { no_ipv6: true } })
+  await logIn(page)
+  await open(page, '/settings')
+  await expect(page.getByText("Not available: this machine's kernel has no IPv6.", { exact: false })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Change dns for new devices' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Change ipv6' })).toHaveCount(0)
+})

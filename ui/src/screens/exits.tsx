@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { appWords, clock, count, exitState, list, refusedPlace, sentence } from '../lib/derive.ts'
+import { appWords, clock, count, exitState, ipv6On, list, refusedPlace, sentence } from '../lib/derive.ts'
 import type { S, Values } from '../lib/derive.ts'
 import { request } from '../lib/http.ts'
 import { act, quick, toast } from '../store.ts'
@@ -380,7 +380,7 @@ export function Exit({ state, live, now, route }: Props) {
           </Fact>
         )}
       </dl>
-      {(!state.server.ipv6 || (exit && !exit.ipv6)) && <p className="note under">Devices use IPv4 only here. Their own IPv6 does not go beside the VPN.</p>}
+      {(!ipv6On(state.server) || (exit && !exit.ipv6)) && <p className="note under">Devices use IPv4 only here. Their own IPv6 does not go beside the VPN.</p>}
       {id !== 'direct' && <p className="note under">{SEES}</p>}
       {exit && !locked && (
         <>

@@ -112,6 +112,8 @@ export type CheckContext = {
   resolver: string
   openwrt: boolean
   container: boolean
+  /** IPv6 is on: it is set and this kernel has it. */
+  ipv6: boolean
   /** The check is about one device. */
   one?: boolean
 }
@@ -171,7 +173,7 @@ export function checkWords(step: S['CheckStep'], c: CheckContext): { title: stri
     case 'port':
       return fine ? w(`Packets arrive on UDP ${c.port}`, v.ago === undefined ? '' : `The last one ${ago(Number(v.ago))} ago.`) : w('Port')
     case 'forwarding':
-      return fine ? w('Forwarding is on', 'IPv4 and IPv6.') : w('Forwarding')
+      return fine ? w('Forwarding is on', c.ipv6 ? 'IPv4 and IPv6.' : 'IPv4.') : w('Forwarding')
     case 'other_firewalls':
       if (!fine) return w('Other firewalls')
       return v.name ? w(`${v.name} lets this traffic through`, `${v.rules ?? 2} rules added by wgrest, marked with its name.`) : w('No firewall is in the way')
@@ -204,7 +206,10 @@ export function firewallCommands(tool: string | number | undefined, network: str
   return `iptables -I DOCKER-USER -i ${network} -o ${uplink} ${ours}\niptables -I DOCKER-USER -o ${network} -m conntrack --ctstate RELATED,ESTABLISHED ${ours}`
 }
 
-const NOTICES = ['disk_full', 'clock_unsure', 'certificate_expiring', 'kept_removing', 'route_left_out', 'page_port_taken', 'file_invalid', 'port_missing']
+const NOTICES = ['disk_full', 'clock_unsure', 'certificate_expiring', 'kept_removing', 'route_left_out', 'page_port_taken', 'page_no_ipv6', 'file_invalid', 'port_missing']
+
+/** IPv6 in fact: a kernel without it gives devices none, whatever is set. */
+export const ipv6On = (server: S['ServerDoc']) => server.ipv6 && !server.no_ipv6
 
 /** Faults that break no step of the route still have to be said, each file that cannot be read too. */
 export function notices(faults: S['FaultDoc'][]) {

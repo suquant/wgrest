@@ -754,7 +754,8 @@
           "not_possible_here",
           "busy",
           "page_port_taken",
-          "confirm_elsewhere"
+          "confirm_elsewhere",
+          "page_no_ipv6"
         ],
         "type": "string"
       },
@@ -3006,7 +3007,7 @@
             "type": "integer"
           },
           "ipv6": {
-            "description": "Whether devices get IPv6.",
+            "description": "Whether devices get IPv6, as it is set.",
             "type": "boolean"
           },
           "lan_address": {
@@ -3037,6 +3038,10 @@
               "string",
               "null"
             ]
+          },
+          "no_ipv6": {
+            "description": "This machine's kernel has no IPv6, so devices get none whatever `ipv6` says.",
+            "type": "boolean"
           },
           "openwrt": {
             "description": "The server is an OpenWrt router.",
@@ -3077,6 +3082,7 @@
           "certificate",
           "dns",
           "ipv6",
+          "no_ipv6",
           "new_device_exit",
           "hide_forestvpn",
           "other_firewalls",

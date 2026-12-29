@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { ago, appWords, checkWords, count, fileName, firewallCommands } from '../lib/derive.ts'
+import { ago, appWords, checkWords, count, fileName, firewallCommands, ipv6On } from '../lib/derive.ts'
 import type { CheckContext, S, Values } from '../lib/derive.ts'
 import { request } from '../lib/http.ts'
 import { act, quick, toast } from '../store.ts'
@@ -28,6 +28,7 @@ export const context = (state: S['StateDoc'], one: boolean): CheckContext => {
     resolver: dns === 'server' ? 'This server' : dns.address,
     openwrt: state.server.openwrt,
     container: state.server.container,
+    ipv6: ipv6On(state.server),
     one,
   }
 }
@@ -100,7 +101,7 @@ export function Check({ state, live, now, route }: Props) {
           <>
             <Copy
               value={
-                (state.server.ipv6
+                (c.ipv6
                   ? `printf 'net.ipv6.conf.${values?.uplink ?? 'eth0'}.accept_ra=2\\nnet.ipv4.ip_forward=1\\nnet.ipv6.conf.all.forwarding=1\\n'`
                   : "printf 'net.ipv4.ip_forward=1\\n'") + ' | sudo tee /etc/sysctl.d/99-wgrest.conf && sudo sysctl --system'
               }

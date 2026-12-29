@@ -19,6 +19,7 @@ use wgrest_core::wire::{
 use super::account::{Account, Then};
 use super::change::How;
 use super::exits::TRIAL;
+use super::web::addresses;
 use super::{Job, Keeper, To};
 use crate::seams::UnitName;
 
@@ -347,6 +348,16 @@ impl Keeper {
                 let port = Value::Number(address.port().into());
                 add(Step::Listen, Code::PagePortTaken, &[("port", port)]);
             }
+        }
+        // Nothing listens then, so only the shell and the log can say it.
+        let listen = self.want.server.listen;
+        if listen.is_ipv6()
+            && !listen.ip().is_unspecified()
+            && self.parts.machine.facts().is_ok_and(|f| f.no_ipv6)
+            && addresses(&self.want.server, &[], false).contains(&listen)
+        {
+            let port = Value::Number(listen.port().into());
+            add(Step::Listen, Code::PageNoIpv6, &[("port", port)]);
         }
         all.dedup_by(|a, b| a.fault == b.fault);
         all

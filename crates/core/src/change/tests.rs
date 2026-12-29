@@ -539,3 +539,25 @@ fn a_device_file_per_access_client_and_kind_of_device() {
         text.contains("\nObfuscation = required\nPostQuantum = require\n") && !text.contains("DNS")
     );
 }
+
+#[test]
+fn on_a_kernel_without_ipv6_a_device_file_is_that_of_ipv6_off() {
+    let (raw, state) = start();
+    let (_, state) = apply(&raw, &state, &add("phone", 3));
+    let net0 = &state.networks[0];
+    let without = Facts {
+        no_ipv6: true,
+        ..Facts::default()
+    };
+    let mut off = state.server.clone();
+    off.ipv6 = false;
+    for access in [Access::Everything, Access::Lan] {
+        let mut device = net0.devices[0].clone();
+        device.access = access;
+        let file = |server: &Server, facts: &Facts| {
+            let file = conf::device_file(server, net0, &device, ClientKind::Wireguard, facts);
+            file.unwrap().file.expose().to_owned()
+        };
+        assert_eq!(file(&state.server, &without), file(&off, &Facts::default()));
+    }
+}

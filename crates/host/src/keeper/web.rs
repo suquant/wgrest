@@ -136,7 +136,7 @@ fn names(server: &Server) -> impl Iterator<Item = &HostName> {
 
 /// The addresses that the dashboard listens on for these settings. A kernel without IPv6 opens no
 /// socket of it, not even the one that takes IPv4 too.
-fn addresses(server: &Server, inside: &[IpAddr], ipv6: bool) -> Vec<SocketAddr> {
+pub(super) fn addresses(server: &Server, inside: &[IpAddr], ipv6: bool) -> Vec<SocketAddr> {
     if !server.web {
         return Vec::new();
     }

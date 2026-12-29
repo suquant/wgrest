@@ -207,3 +207,20 @@ fn a_certificate_that_ends_soon_is_a_fault() {
         "{faults}"
     );
 }
+
+// Nothing listens then, so the page cannot say it: the shell does, from this fault.
+#[test]
+fn a_page_on_one_ipv6_address_of_a_kernel_without_ipv6_is_a_fault() {
+    for (none, listen, told) in [
+        (true, "[fd00::1]:8443", true),
+        (true, "[::]:8443", false),
+        (false, "[fd00::1]:8443", false),
+    ] {
+        let (world, mut keeper) = plain();
+        *lock(&world.no_six) = none;
+        let edit = json!({"edit_settings": {"etag": "*", "edit": {"listen": listen, "certificate": "own"}}});
+        ask(&mut keeper, &token(), change(edit));
+        let faults = live(&mut keeper)["faults"].to_string();
+        assert_eq!(faults.contains("page_no_ipv6"), told, "{listen}: {faults}");
+    }
+}

@@ -99,6 +99,14 @@ pub fn check(shell: &mut Shell, rest: &[String]) -> Done {
         };
         shell.say(format_args!("{name}: {result}"))?;
     }
+    // The page's own address is no step of a device's way, and nobody can read it on the page.
+    for fault in shell.live()?.faults {
+        if fault.code == Code::PageNoIpv6 {
+            broken = true;
+            let words = words::sentence(fault.code, &fault.values);
+            shell.say(format_args!("page: {words}"))?;
+        }
+    }
     if broken {
         return Err(Fail::Said("The check found a fault.".to_owned()));
     }

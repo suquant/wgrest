@@ -132,6 +132,7 @@ impl Keeper {
             served: self.web_report.certificate.clone(),
             dns: server.dns,
             ipv6: server.ipv6,
+            no_ipv6: facts.no_ipv6,
             new_device_exit: server.new_device_exit,
             hide_forestvpn: server.hide_forestvpn,
             other_firewalls: server.other_firewalls,

@@ -1,7 +1,7 @@
 // "How is this server set up?"
 
 import { useState } from 'react'
-import { ago, certificate, count, list, range } from '../lib/derive.ts'
+import { ago, certificate, count, ipv6On, list, range } from '../lib/derive.ts'
 import type { S } from '../lib/derive.ts'
 import { session } from '../lib/http.ts'
 import { secret } from '../lib/keys.ts'
@@ -74,8 +74,8 @@ export function Settings({ state, live, now, route }: Props) {
               )}
             </Fact>
           )}
-          <Fact term="IPv6" change={change('ipv6')}>
-            {s.ipv6 ? 'On' : 'Off. Devices use IPv4 only. Their own IPv6 does not go beside the VPN.'}
+          <Fact term="IPv6" change={s.no_ipv6 ? undefined : change('ipv6')}>
+            {ipv6On(s) ? 'On' : `${s.no_ipv6 ? "Not available: this machine's kernel has no IPv6" : 'Off'}. Devices use IPv4 only. Their own IPv6 does not go beside the VPN.`}
           </Fact>
           <Fact term="DNS for new devices" change={change('dns')}>
             <span className="mono">{s.dns === 'server' ? 'This server' : s.dns.address}</span>

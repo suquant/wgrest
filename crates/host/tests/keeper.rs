@@ -730,3 +730,15 @@ fn a_backup_is_restored_as_a_risky_change() {
     assert_eq!(reply["written"]["confirm"], Value::Null, "{reply}");
     assert!(!saved(&world).contains("# Name = phone"));
 }
+
+#[test]
+fn a_kernel_without_ipv6_is_told_and_the_setting_stays() {
+    let (world, mut keeper) = plain();
+    for none in [false, true] {
+        *lock(&world.no_six) = none;
+        let reply = ask(&mut keeper, &token(), json!({"read": "state"}));
+        let server = &reply["doc"]["state"]["server"];
+        assert_eq!(server["no_ipv6"], none, "{reply}");
+        assert_eq!(server["ipv6"], true, "{reply}");
+    }
+}

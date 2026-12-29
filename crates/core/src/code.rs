@@ -204,6 +204,8 @@ codes! {
     PagePortTaken = "page_port_taken" None,
     /// The page is open at a name that the waiting change takes away.
     ConfirmElsewhere = "confirm_elsewhere" Some(409),
+    /// The dashboard is set to listen on an IPv6 address and the kernel has no IPv6. Only a fault.
+    PageNoIpv6 = "page_no_ipv6" None,
 }
 
 // By hand: the derived one is 30 KB on a router.

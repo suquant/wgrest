@@ -107,8 +107,10 @@ pub struct ServerDoc {
     pub served: Option<CertificateState>,
     /// The resolver of devices that choose none.
     pub dns: ServerDns,
-    /// Whether devices get IPv6.
+    /// Whether devices get IPv6, as it is set.
     pub ipv6: bool,
+    /// This machine's kernel has no IPv6, so devices get none whatever `ipv6` says.
+    pub no_ipv6: bool,
     /// The exit of new devices.
     #[cfg_attr(feature = "openapi", schema(value_type = String))]
     pub new_device_exit: ExitRef,

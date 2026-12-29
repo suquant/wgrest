@@ -65,7 +65,7 @@ test('the short reason of every fault in a row', () => {
 })
 
 const step = (name: string, result: string, more: object = {}) => ({ step: name, result, ...more }) as never
-const ctx: d.CheckContext = { port: 51820, leaves: '198.51.100.24', lan: '203.0.113.2', resolver: '198.51.100.53', openwrt: false, container: false }
+const ctx: d.CheckContext = { port: 51820, leaves: '198.51.100.24', lan: '203.0.113.2', resolver: '198.51.100.53', openwrt: false, container: false, ipv6: true }
 const text = (s: never, c = ctx) => {
   const w = d.checkWords(s, c)
   return `${w.title}|${w.text}`
@@ -75,6 +75,7 @@ test('the check when a step is fine', () => {
   assert.equal(text(step('engine', 'fine')), "WireGuard runs|Built into this server's kernel.")
   assert.equal(text(step('port', 'fine', { values: { ago: 2 } })), 'Packets arrive on UDP 51820|The last one 2 s ago.')
   assert.equal(text(step('forwarding', 'fine')), 'Forwarding is on|IPv4 and IPv6.')
+  assert.equal(text(step('forwarding', 'fine'), { ...ctx, ipv6: false }), 'Forwarding is on|IPv4.')
   assert.equal(text(step('other_firewalls', 'fine')), 'No firewall is in the way|')
   assert.equal(text(step('nat', 'fine')), 'NAT rule in place|Devices leave from 198.51.100.24.')
   assert.equal(text(step('address_clash', 'fine')), 'No shared addresses|Every network has its own range.')

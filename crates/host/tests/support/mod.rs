@@ -99,6 +99,8 @@ pub struct World {
     /// No name is found.
     pub no_names: std::sync::Mutex<bool>,
     pub fixed: std::sync::Mutex<Vec<String>>,
+    /// The machine's kernel has no IPv6.
+    pub no_six: std::sync::Mutex<bool>,
     /// The machine is a router.
     pub router: std::sync::Mutex<bool>,
     /// Each `hold` of the store: whether a copy is kept.
@@ -347,6 +349,7 @@ impl Machine for Fake {
         }
         let mut facts = Facts {
             openwrt: *lock(&self.0.router),
+            no_ipv6: *lock(&self.0.no_six),
             ..Facts::default()
         };
         if let Some(address) = *lock(&self.0.uplink) {

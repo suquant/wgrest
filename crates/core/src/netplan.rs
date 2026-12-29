@@ -7,7 +7,8 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use crate::change::{mtu, route_allowed};
 use crate::model::{
-    Admission, Device, DeviceDns, Exit, ExitId, ExitNumber, ExitRef, Network, ServerDns, State,
+    Admission, Device, DeviceDns, Exit, ExitId, ExitNumber, ExitRef, Network, Server, ServerDns,
+    State,
 };
 use crate::tunnel::{Family, IpNet, NetPlan, PlanLink, PlanRoute, Rule, Target};
 use crate::wire::{Facts, RouteFact};
@@ -453,11 +454,16 @@ fn sysctls(state: &State, facts: &Facts) -> Vec<(String, String)> {
     out
 }
 
+/// Whether IPv6 is on in fact: the setting says so and this kernel has it.
+pub fn ipv6_on(server: &Server, facts: &Facts) -> bool {
+    server.ipv6 && !facts.no_ipv6
+}
+
 /// The state as this kernel can have it: one without IPv6 takes nothing of it. The server's
 /// setting stays as it is.
 pub fn possible<'a>(state: &'a State, facts: &Facts) -> Cow<'a, State> {
     let mut state = Cow::Borrowed(state);
-    if facts.no_ipv6 && state.server.ipv6 {
+    if state.server.ipv6 && !ipv6_on(&state.server, facts) {
         state.to_mut().server.ipv6 = false;
     }
     state
