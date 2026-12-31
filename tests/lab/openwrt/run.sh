@@ -67,7 +67,7 @@ zig() {
     local dir=$CACHE/$ZIG
     if [ ! -x "$dir/zig" ]; then
         mkdir -p "$CACHE"
-        curl -fsSL --proto '=https' -o "$CACHE/$ZIG.tar.xz" "https://ziglang.org/download/0.14.1/$ZIG.tar.xz"
+        curl -fsSL --proto '=https' --retry 5 --retry-all-errors -o "$CACHE/$ZIG.tar.xz" "https://ziglang.org/download/0.14.1/$ZIG.tar.xz"
         echo "24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c  $CACHE/$ZIG.tar.xz" |
             sha256sum -c --status
         tar -xf "$CACHE/$ZIG.tar.xz" -C "$CACHE"
@@ -253,14 +253,17 @@ trust() {
 }
 
 # install_wgrest VERSION: wgrest from our feed, its needs from OpenWrt's. Both package managers
-# check the feed's signature.
+# check the feed's signature. The lists are asked for again when OpenWrt's server drops one.
 install_wgrest() {
+    # shellcheck disable=SC2016  # The router counts.
+    local again='n=$((n + 1)); [ $n -lt 5 ] || exit 1; sleep 10'
     trust "$1"
     case $1 in
         24.10*) on "$1" "{ grep -q wgrest /etc/opkg/customfeeds.conf ||
                 echo 'src/gz wgrest $feed_url' >>/etc/opkg/customfeeds.conf; } &&
-            opkg update && opkg install wgrest" ;;
-        *) on "$1" "apk update >/dev/null && apk add --repository $feed_url/packages.adb wgrest" ;;
+            n=0 && until opkg update; do $again; done && opkg install wgrest" ;;
+        *) on "$1" "n=0; until apk update >/dev/null; do $again; done
+            apk add --repository $feed_url/packages.adb wgrest" ;;
     esac
 }
 

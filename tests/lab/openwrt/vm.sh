@@ -11,7 +11,9 @@ fetch() {
     # Some sha256sum say what they could not read although asked to be quiet.
     if ! echo "$2  $file" | sha256sum -c --status >/dev/null 2>&1; then
         mkdir -p "$CACHE"
-        curl -fsSL --proto '=https' -o "$file" "https://downloads.openwrt.org/releases/$1"
+        # A connection that the server drops is no fault of what is tested.
+        curl -fsSL --proto '=https' --retry 5 --retry-all-errors -o "$file" \
+            "https://downloads.openwrt.org/releases/$1"
         echo "$2  $file" | sha256sum -c --status >/dev/null 2>&1 || { echo "$1: not the pinned file" >&2; return 1; }
     fi
     echo "$file"
