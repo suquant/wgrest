@@ -137,7 +137,8 @@ ports there yourself. If Docker does not start the container because of `net.ipv
 IPv6: take the two `net.ipv6` lines out of the file.
 
 On a machine whose kernel has no IPv6 (`ipv6.disable=1`), devices get no IPv6, whatever the IPv6
-setting says. The setting is kept: after a start with IPv6 it counts again.
+setting says. An address `fd00::…` in a device's file leads nowhere: it keeps the device's own IPv6
+from going beside the VPN. The setting is kept: after a start with IPv6 it counts again.
 
 Without a shell, as in an app store, give the first password in the compose file:
 `environment: { WGREST_PASSWORD: "a long random one of your own" }`, at least 12 characters, and
