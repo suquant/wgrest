@@ -69,12 +69,13 @@ on OpenWrt.
 4. Open Locations and tap your server under "Yours".
 
 These devices do not appear in wgrest. You pause, remove and share them in the app. They cannot open
-the dashboard or your WireGuard devices. Your own devices do reach the network of the server's main
-network card, for example your home network. You can share the server with up to 5 people in the app.
-The app connects directly when it can; in our tests that was only inside one local network. Between two
-networks the traffic went through ForestVPN's relay, which is slower: in one test over the relay, on a
-free account, we measured about 4 Mbit/s. The relay is faster on Premium. Traffic over the relay can
-count toward your plan's allowance for the backup route.
+the dashboard, SSH or anything else on the server itself, nor your WireGuard devices. Your own
+devices do reach the network of the server's main network card, for example your home network. You
+can share the server with up to 5 people in the app. The app connects directly when it can; in our
+tests that was only inside one local network. Between two networks the traffic went through
+ForestVPN's relay, which is slower: in one test over the relay, on a free account, we measured about
+4 Mbit/s. The relay is faster on Premium. Traffic over the relay can count toward your plan's
+allowance for the backup route.
 
 Turn it off with `wgrest exit apps off`. A device that uses the server then has no internet until you
 pick another location in the app. Your WireGuard devices are not affected. While it is

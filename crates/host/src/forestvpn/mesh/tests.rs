@@ -36,6 +36,8 @@ struct Mesh {
     engine: &'static str,
     table: &'static str,
     listed: bool,
+    /// From 0.39 on: whether the account's devices are told what runs here.
+    services: Option<&'static str>,
 }
 
 const ON: Mesh = Mesh {
@@ -46,6 +48,7 @@ const ON: Mesh = Mesh {
     engine: "kernel",
     table: "on",
     listed: true,
+    services: None,
 };
 
 impl Mesh {
@@ -53,7 +56,7 @@ impl Mesh {
         serde_json::json!({"ok": true, "data": {
             "on": true, "state": self.state, "sync": self.sync, "settings_mode": self.mode,
             "exit": {"on": self.exit_on, "engine": self.engine, "table": self.table},
-            "members": [{"is_self": true, "name": "attic-server", "exit_on": self.listed, "using_now": 2}],
+            "members": [{"is_self": true, "name": "attic-server", "exit_on": self.listed, "using_now": 2, "services": self.services}],
         }})
         .to_string()
     }
@@ -79,6 +82,7 @@ fn rig(name: &str, mesh: Mesh, ctl_status: &'static str) -> Rig {
             "exit_on" => mesh.exit_on = true,
             "exit_off" => mesh.exit_on = false,
             "exits_use" => mesh.mode = "location",
+            "service_edit" => mesh.services = Some("off"),
             _ => return Answer::Line(mesh.reply()),
         }
         Answer::Line(r#"{"ok":true,"data":null}"#.to_owned())
@@ -323,13 +327,42 @@ fn switching_off_sends_exit_off_and_forgets() {
     assert_eq!(rig.sent(), ["exit_off"]);
 }
 
+/// The guard drops what an app device sends to the server itself, so a list of what it could open
+/// here would only mislead.
 #[test]
-fn only_the_four_requests_are_ever_written() {
+fn the_list_of_what_runs_here_is_switched_off_once() {
+    for says in ["listed", "none", "unreadable", "unknown"] {
+        let rig = rig(
+            says,
+            Mesh {
+                services: Some(says),
+                ..ON
+            },
+            LINKED,
+        );
+        assert_eq!(rig.tick(0).state, AppsState::On);
+        rig.tick(1);
+        assert_eq!(rig.sent(), ["service_edit"], "{says}");
+    }
+    let off = Mesh {
+        services: Some("off"),
+        ..ON
+    };
+    for (name, mesh) in [("told-off", off), ("before-0.39", ON)] {
+        let rig = rig(name, mesh, LINKED);
+        rig.tick(0);
+        assert_eq!(rig.sent(), Vec::<String>::new(), "{name}");
+    }
+}
+
+#[test]
+fn only_the_five_requests_are_ever_written() {
     let rig = rig(
-        "four",
+        "five",
         Mesh {
             exit_on: false,
             mode: "exit",
+            services: Some("listed"),
             ..ON
         },
         LINKED,
@@ -341,6 +374,7 @@ fn only_the_four_requests_are_ever_written() {
         r#"{"cmd":"exit_on","engine":"kernel"}"#,
         r#"{"cmd":"exit_off"}"#,
         r#"{"cmd":"exits_use","target":"fleet"}"#,
+        r#"{"cmd":"service_edit","edit":{"op":"off"}}"#,
     ];
     let asked = rig.fake.asked();
     for line in &asked {
@@ -363,7 +397,7 @@ fn a_step_repeated_on_its_own_result_gives_none() {
         Member::Removed,
     ];
     for state in members {
-        for bits in 0..128u32 {
+        for bits in 0..256u32 {
             let bit = |n: u32| bits & (1 << n) != 0;
             let mut seen = AppsSeen {
                 reached: bit(0),
@@ -373,13 +407,14 @@ fn a_step_repeated_on_its_own_result_gives_none() {
                 exit_mode: bit(3),
                 again: bit(4),
                 repair: bit(5),
+                tells: bit(7),
                 ..AppsSeen::default()
             };
             let wanted = bit(6);
             let mut calls = Vec::new();
             while let Some(call) = apps_step(&seen, wanted) {
                 assert!(wanted || call == AppsCall::ExitOff, "{seen:?}");
-                assert!(calls.len() < 4, "{seen:?} {calls:?}");
+                assert!(calls.len() < 5, "{seen:?} {calls:?}");
                 calls.push(call);
                 seen.apply(call);
             }

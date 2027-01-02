@@ -68,6 +68,8 @@ pub struct AppsSeen {
     pub using: u16,
     /// This server's own name in the app.
     pub name: Option<String>,
+    /// From 0.39 on: the account's devices are told what they could open on this server.
+    pub tells: bool,
     /// The `--ctl` socket says there is no account.
     pub unlinked: bool,
     /// The account had no room, and it is time to ask again.
@@ -91,11 +93,12 @@ impl AppsSeen {
                 self.repair = false;
             }
             AppsCall::UseFleet => self.exit_mode = false,
+            AppsCall::TellNothing => self.tells = false,
         }
     }
 }
 
-/// One of the four requests of the `.mesh` socket.
+/// One of the five requests of the `.mesh` socket.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppsCall {
     /// `status`.
@@ -106,6 +109,9 @@ pub enum AppsCall {
     ExitOff,
     /// `exits_use` with `fleet`: this server never uses an exit of its own.
     UseFleet,
+    /// `service_edit` with `off`: the guard lets no app device open anything on the server itself,
+    /// so the app must not offer it.
+    TellNothing,
 }
 
 impl AppsCall {
@@ -115,6 +121,7 @@ impl AppsCall {
             Self::ExitOn => r#"{"cmd":"exit_on","engine":"kernel"}"#,
             Self::ExitOff => r#"{"cmd":"exit_off"}"#,
             Self::UseFleet => r#"{"cmd":"exits_use","target":"fleet"}"#,
+            Self::TellNothing => r#"{"cmd":"service_edit","edit":{"op":"off"}}"#,
         }
     }
 }
@@ -137,8 +144,10 @@ pub fn apps_step(seen: &AppsSeen, wanted: bool) -> Option<AppsCall> {
         Some(AppsCall::ExitOn)
     } else if seen.repair {
         Some(AppsCall::ExitOff)
+    } else if seen.again {
+        Some(AppsCall::ExitOn)
     } else {
-        seen.again.then_some(AppsCall::ExitOn)
+        seen.tells.then_some(AppsCall::TellNothing)
     }
 }
 
@@ -205,6 +214,7 @@ pub(super) fn seen_of(data: &Value) -> AppsSeen {
             .and_then(|n| n.try_into().ok())
             .unwrap_or(0),
         name: text(at(own, "/name")),
+        tells: at(own, "/services").as_str().is_some_and(|s| s != "off"),
         ..AppsSeen::default()
     }
 }
@@ -370,7 +380,7 @@ impl Client {
             seen.repair = memory.repair(now, || accepts_missing(found));
         }
         // At most one of each request.
-        for _ in 0..3 {
+        for _ in 0..4 {
             let Some(call) = apps_step(&seen, wanted) else {
                 break;
             };
