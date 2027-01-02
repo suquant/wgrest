@@ -21,8 +21,11 @@ bad() {
     failed=1
 }
 answers() { ran ping -c1 -W2 1.1.1.1; }
+# What `fv mesh status --json` of CONTAINER says: of the app's device, or of the server.
+members() { ran /opt/app/fv mesh status --json 2>/dev/null | jq -r --arg i "$id" ".data.members[]? | select(.member_id == \$i) | $1"; }
+own_id() { docker exec "$a" sh -c '/var/lib/wgrest/engine/*/fv mesh status --json' | jq -er '.data.members[]? | select(.is_self) | .member_id'; }
 # How the app's device reaches the server now: relayed or direct.
-road() { ran /opt/app/fv mesh status | awk -v n="$name" '$2 == n' | grep -o 'path=[a-z]*' | head -n1; }
+road() { echo "path=$(members .path)"; }
 # outage WHAT COMMAND...: how long the app's device is without the server after COMMAND: the end
 # of the last three or more pings on end that got no answer, by the ping that runs all the time.
 # One that is lost here and there is the line's, not the server's.
@@ -52,11 +55,12 @@ outage() {
 }
 seen() { ran sh -c "tcpdump -r /root/up.pcap -n '$1' 2>/dev/null | wc -l"; }
 at_server() { docker exec "$a" sh -c "tcpdump -r /root/up.pcap -n '$1' 2>/dev/null | wc -l"; }
+locked() { docker exec "$a" nft list chain inet wgrest arrived | grep -F 'iifname @exits' | grep -o 'packets [0-9]*' | awk '{ print $2; exit }'; }
 counted() { docker exec "$a" nft list chain inet wgrest guard | grep -F "$1" | grep -o 'packets [0-9]*' | awk '{ print $2; exit }'; }
 address_of() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"; }
 
 apps_row() {
-    local out code t name near
+    local out code t id near
 
     # A provider of WireGuard beside the server, and a host of the server's network.
     local key_s key_p
@@ -100,13 +104,16 @@ apps_row() {
     if out=$(inside "$a" apps_on); then say "a) the switch on: $out"; else bad "a) the switch: $out"; return; fi
     until_ 30 ran systemctl is-system-running || true
     ran systemd-run -q --unit=app /opt/app/fv up --iface fvpn0 --state /var/lib/app --ctl --mesh --fail-closed --http-port 0 --platform linux
-    name=$(docker exec "$a" bash -c 'curl -sk -H "Authorization: Bearer wgr_contract-test-token-not-a-secret" https://127.0.0.1/api/v1/live | jq -r .apps.name')
-    listed() { ran /opt/app/fv exits use "$name"; }
+    # By its id: the name that the server has right after the switch may not be the last one.
+    until_ 30 own_id || { bad "b) the server does not know its own id"; return; }
+    id=$(own_id)
+    listed() { [ "$(members .exit_on)" = true ]; }
     if ! until_ 90 listed; then
         # A server that waits is let in by the owner, in the app.
         ran sh -c '/opt/app/fv mesh status | awk '\''$1 == "pending" { print $3 }'\'' | xargs -r -n1 /opt/app/fv mesh approve' >/dev/null 2>&1 || true
         until_ 60 listed || { bad "b) the app's device does not see the server as an exit"; return; }
     fi
+    out=$(ran /opt/app/fv exits use "$id" 2>&1) || { bad "b) the server cannot be chosen: $out"; return; }
     t=$(now)
     until_ 90 answers || {
         ran /opt/app/fv mesh status | sed -E 's/[0-9a-f.:]{7,}/x/g' >>"$LOG"
@@ -152,6 +159,13 @@ apps_row() {
     server=$(address_of "$a")
     ran curl -sk -m 8 -o /dev/null "https://$server/healthz" && reached="$reached the dashboard on the server's address;"
     ran curl -sk -m 8 -o /dev/null https://10.86.12.1/healthz && reached="$reached the dashboard on wg0;"
+    # By its address among the account's devices: it arrives, and the lock drops it.
+    local mesh arrived
+    mesh=$(members .mesh_addr)
+    docker exec "$a" curl -sk -m 5 -o /dev/null "https://$mesh/healthz" || reached="$reached (the dashboard is not there to be reached);"
+    arrived=$(locked)
+    ran curl -sk -m 8 -o /dev/null "https://$mesh/healthz" && reached="$reached the dashboard on the address in the app;"
+    [ "$(locked)" -gt "$arrived" ] || reached="$reached (nothing for the server itself arrived);"
     local d
     for d in $(docker exec "$a" bash -c 'curl -sk -H "Authorization: Bearer wgr_contract-test-token-not-a-secret" https://127.0.0.1/api/v1/state | jq -r ".devices[].address4"'); do
         ran ping -c2 -W2 "$d" >/dev/null 2>&1 && reached="$reached a device of wg0;"
@@ -163,6 +177,9 @@ apps_row() {
     [ "$(counted 'ip daddr 169.254.0.0/16')" -gt "$drops" ] ||
         docker exec "$a" nft list chain inet fvpn_exitnat refuse 2>/dev/null | grep 'ip daddr @never_v4 .*drop' >/dev/null ||
         reached="$reached (nothing on the server drops metadata packets);"
+    told() { ran /opt/app/fv services list 2>/dev/null | grep -qE "^$(members .name): off"; }
+    # Engines before 0.39 tell nothing.
+    ! ran /opt/app/fv services list >/dev/null 2>&1 || until_ 60 told || reached="$reached (the app still lists what runs on the server);"
     [ -z "$reached" ] && say "c) no dashboard, no device of wg0, no provider's network, metadata dropped" || bad "c) reached:$reached"
     ran curl -s -m 10 -o /dev/null "http://$(address_of "$l")/" &&
         say "c) a host of the server's own network answers, as the design says for the owner's devices" ||
@@ -186,7 +203,7 @@ apps_row() {
         say "e) off: the app's device has no internet until another location is picked; nothing beside: $(seen 'dst host 203.0.113.99 or dst host 2001:db8::99') packets"
     say "e) left after off: $(inside "$a" apps_left)"
     inside "$a" apps_unlink >/dev/null || bad "e) unlink"
-    gone_() { ! ran /opt/app/fv mesh status | grep -qF "$name"; }
+    gone_() { [ -z "$(members .member_id)" ]; }
     until_ 60 gone_ && say "e) unlinked: the server is gone from the app's list$(answers >/dev/null 2>&1 && echo ', the device has internet' || echo ', the device still has no internet')" ||
         bad "e) the app's device still lists the server"
     say "e) left after unlink: $(inside "$a" apps_left)"
