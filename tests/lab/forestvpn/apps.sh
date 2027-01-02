@@ -114,6 +114,11 @@ apps_row() {
         until_ 60 listed || { bad "b) the app's device does not see the server as an exit"; return; }
     fi
     out=$(ran /opt/app/fv exits use "$id" 2>&1) || { bad "b) the server cannot be chosen: $out"; return; }
+    # The page says the host name is the name in the app; the keeper's own word may come later.
+    named() { docker exec "$a" bash -c "curl -sk -H 'Authorization: Bearer wgr_contract-test-token-not-a-secret' https://127.0.0.1/api/v1/$1 | jq -r .apps.$2"; }
+    same() { [ "$(named live name)" = "$(members .name)" ]; }
+    [ "$(named state host_name)" = "$(members .name)" ] && until_ 60 same &&
+        say "b) the page, the keeper and the app give it one name" || bad "b) the page, the keeper and the app give it different names"
     t=$(now)
     until_ 90 answers || {
         ran /opt/app/fv mesh status | sed -E 's/[0-9a-f.:]{7,}/x/g' >>"$LOG"
